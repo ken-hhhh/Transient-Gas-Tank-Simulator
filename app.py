@@ -94,3 +94,67 @@ if run:
 
 # Display the last submitted simulation, even after a Streamlit rerun
 result = st.session_state.simulation_result
+
+if result is None:
+    if not run:
+        st.info("Adjust the simulation parameters and click Run Simulation.")
+else:
+    (time_history, mass_history, energy_history,
+     temperature_history, pressure_history) = result["histories"]
+
+    # Use the inputs saved with this simulation, not unsent sidebar values.
+    gas = result["gas"]
+    m_in = result["m_in"]
+    m_out = result["m_out"]
+    T_in = result["T_in"]
+    t_end = result["t_end"]
+    R = result["R"]
+    C_p = result["C_p"]
+    C_v = result["C_v"]
+
+    enthalpy_history = [
+        m * C_p * temp
+        for m, temp in zip(mass_history, temperature_history)
+    ]
+    delta_H = enthalpy_history[-1] - enthalpy_history[0]
+
+    st.subheader("Final Thermodynamic Properties")
+    st.caption(
+        f"Simulation #{st.session_state.simulation_id} | Gas: {gas} | "
+        f"Inlet: {m_in:.4f} kg/s | Outlet: {m_out:.4f} kg/s"
+    )
+    col1, col2, col3, col4, col5 = st.columns(5)
+    col1.metric("Mass", f"{mass_history[-1]:.4f} kg")
+    col2.metric("Internal Energy", f"{energy_history[-1]:.2f} kJ")
+    col3.metric("Temperature", f"{temperature_history[-1]:.2f} K")
+    col4.metric("Pressure", f"{pressure_history[-1]:.2f} kPa")
+    col5.metric("Enthalpy Change", f"{delta_H:+.2f} kJ")
+
+    if not math.isclose(time_history[-1], t_end, rel_tol=0, abs_tol=1e-8):
+        st.warning(f"Simulation terminated early at {time_history[-1]:.4f} s.")
+
+    st.subheader("Tank Animation")
+    tank_fig = create_tank_animation(
+        time_history, mass_history, temperature_history,
+        pressure_history, m_in, m_out, C_p, T_in, energy_history
+    )
+    st.plotly_chart(
+        tank_fig,
+        key=f"tank_{st.session_state.simulation_id}",
+        theme=None
+    )
+    st.caption(
+        "Schematic visualization of gas density and temperature, "
+        "not a CFD simulation."
+    )
+
+    st.divider()
+    st.subheader("Simulation Results")
+    fig = plot_results(
+        time_history, mass_history, energy_history,
+        temperature_history, pressure_history
+    )
+    st.pyplot(fig)
+    plt.close(fig)
+
+    st.subheader("Gas Properties")
