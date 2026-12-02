@@ -157,7 +157,7 @@ else:
     st.pyplot(fig)
     plt.close(fig)
 
-   st.subheader(f"Gas Properties — {gas}")
+    st.subheader(f"Gas Properties — {gas}")
 
     g1, g2, g3, g4 = st.columns(4)
 
