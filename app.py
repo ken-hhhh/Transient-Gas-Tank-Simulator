@@ -15,7 +15,7 @@ st.set_page_config(
 )
 
 st.title("Transient Gas Tank Simulator")
-st.caption("AME 310 | Thermodynamics | Aerospace Engineering")
+st.caption("AME 310 | Thermodynamics")
 
 # Simulation parameters
 with st.sidebar:
@@ -87,19 +87,6 @@ if run:
                 f"Simulation terminated early at {time_history[-1]:.4f} s."
             )
 
-        st.subheader("Simulation Results")
-
-        fig = plot_results(
-            time_history,
-            mass_history,
-            energy_history,
-            temperature_history,
-            pressure_history
-        )
-
-        st.pyplot(fig)
-        plt.close(fig)
-
         st.subheader("Tank Animation")
 
         tank_fig = create_tank_animation(
@@ -108,16 +95,32 @@ if run:
             temperature_history,
             pressure_history,
             m_in,
-            m_out
+            m_out,
+            C_p,
+            T_in,
+            energy_history
         )
         st.plotly_chart(tank_fig)
 
         st.caption(
             "Schematic visualization of gas density and "
-            "temeprature, not a CFD simulation"
+            "temperature, not a CFD simulation"
         )
-        st.subheader("Gas Properties")
 
+        st.subheader("Simulation Results")
+        
+        fig = plot_results(time_history,
+                    mass_history,
+                    energy_history,
+                    temperature_history,
+                    pressure_history
+                )
+        
+        st.pyplot(fig)
+        plt.close(fig)
+
+        st.subheader("Gas Properties")
+        
         st.write(f"Specific gas constant: {R:.6f} kJ/kg·K")
         st.write(f"Specific heat Cp: {C_p:.6f} kJ/kg·K")
         st.write(f"Specific heat Cv: {C_v:.6f} kJ/kg·K")
