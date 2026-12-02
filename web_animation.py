@@ -6,7 +6,7 @@ import math
 
 def create_tank_animation(time_history, mass_history,
                           temperature_history, pressure_history,
-                          m_in, m_out):
+                          m_in, m_out, C_p, T_in, energy_history):
 
     random.seed(42)
 
@@ -61,29 +61,64 @@ def create_tank_animation(time_history, mass_history,
             hoverinfo="skip"
         )
 
+    
+    
     def readings(i):
+
+        t = time_history[i]
+        m = mass_history[i]
+        T = temperature_history[i]
+        P = pressure_history[i]
+        U = energy_history[i]
+
+        # Mass balance
+        dm_dt = m_in - m_out
+        delta_m = m - mass_history[0]
+
+        # Specific enthalpies [kJ/kg]
+        h_in = C_p * T_in
+        h_out = C_p * T
+
+        # Energy transfer rates [kW]
+        Q_dot = 0
+        W_dot = 0
+
+        energy_in = m_in * h_in
+        energy_out = m_out * h_out
+
+        dE_dt = Q_dot - W_dot + energy_in - energy_out
+
+        delta_U = U - energy_history[0]
+
         return (
-            f"Time: {time_history[i]:.2f} s<br>"
-            f"Pressure: {pressure_history[i]:.2f} kPa<br>"
-            f"Temperature: {temperature_history[i]:.2f} K<br>"
-            f"Mass: {mass_history[i]:.4f} kg"
+            f"<b>THERMODYNAMIC STATE</b><br><br>"
+            f"Time: {t:.2f} s<br>"
+            f"Pressure: {P:.2f} kPa<br>"
+            f"Temperature: {T:.2f} K<br>"
+            f"Mass: {m:.4f} kg<br>"
+            f"Internal Energy: {U:.2f} kJ<br><br>"
+
+            f"<b>MASS BALANCE</b><br><br>"
+            f"dm/dt = ṁ<sub>i</sub> − ṁ<sub>e</sub><br>"
+            f"= {m_in:.4f} − {m_out:.4f}<br>"
+            f"<b>= {dm_dt:+.4f} kg/s</b><br><br>"
+            f"Δm = {delta_m:+.4f} kg<br><br>"
+
+            f"<b>ENERGY BALANCE</b><br><br>"
+            f"dE/dt = Q̇ − Ẇ + ṁ<sub>i</sub>h<sub>i</sub>"
+            f" − ṁ<sub>e</sub>h<sub>e</sub><br>"
+            f"= 0 − 0 + {energy_in:.3f}"
+            f" − {energy_out:.3f}<br>"
+            f"<b>= {dE_dt:+.3f} kW</b><br><br>"
+
+            f"Inlet enthalpy: {h_in:.2f} kJ/kg<br>"
+            f"Outlet enthalpy: {h_out:.2f} kJ/kg<br>"
+            f"ΔU = {delta_U:+.3f} kJ"
         )
 
-    frames = []
 
-    for i in indices:
-        frames.append(
-            go.Frame(
-                data=[create_frame(i)],
-                name=str(i),
-                layout=go.Layout(title_text=readings(i))
-            )
-        )
 
-    fig = go.Figure(
-        data=[create_frame(0)],
-        frames=frames
-    )
+    fig = go.Figure(data=[create_frame(0)])
 
     # Tank body
     fig.add_shape(
@@ -149,35 +184,45 @@ def create_tank_animation(time_history, mass_history,
             arrowcolor="green"
         )
 
+    
+    
+    # Configure tank layout and animation controls
     fig.update_layout(
-        title=dict(
-            text=readings(0),
-            x=0.5,
-            font=dict(size=14)
-        ),
-        height=600,
-        margin=dict(t=120, b=100, l=20, r=20),
+        title_text="",
+        height=650,
+        margin=dict(t=30, b=110, l=20, r=20),
         showlegend=False,
 
         xaxis=dict(
+            domain=[0.48, 1.0],
             range=[-0.5, 5.5],
             visible=False,
-            fixedrange=True
+            fixedrange=True,
+            constrain="domain"
         ),
 
         yaxis=dict(
             range=[0.5, 5.5],
             visible=False,
             fixedrange=True,
-            scaleanchor="x"
+            scaleanchor="x",
+            constrain="domain"
         ),
 
         updatemenus=[
             dict(
                 type="buttons",
                 direction="left",
-                x=0.1,
+                x=0.02,
                 y=-0.05,
+                xanchor="left",
+                yanchor="top",
+
+                bgcolor="#1e293b",
+                bordercolor="#60a5fa",
+                font=dict(color="#60a5fa", size=16),
+                showactive=False,
+                
                 buttons=[
                     dict(
                         label="Play",
@@ -191,11 +236,16 @@ def create_tank_animation(time_history, mass_history,
                             "fromcurrent": True
                         }]
                     ),
+
                     dict(
                         label="Pause",
                         method="animate",
                         args=[[None], {
-                            "frame": {"duration": 0},
+                            "frame": {
+                                "duration": 0,
+                                "redraw": False
+                            },
+                            "transition": {"duration": 0},
                             "mode": "immediate"
                         }]
                     )
@@ -206,7 +256,12 @@ def create_tank_animation(time_history, mass_history,
         sliders=[
             dict(
                 active=0,
+                x=0.30,
+                len=0.70,
+                y=-0.05,
+                yanchor="top",
                 currentvalue={"prefix": "Time [s]: "},
+
                 steps=[
                     dict(
                         label=f"{time_history[i]:.2f}",
@@ -225,5 +280,44 @@ def create_tank_animation(time_history, mass_history,
             )
         ]
     )
+
+
+    # Preserve inlet and outlet annotations
+    static_annotations = [
+        a.to_plotly_json()
+        for a in fig.layout.annotations
+    ]
+
+    # Position thermodynamic readings on the left
+    def balance_panel(i):
+        return dict(
+            x=0.02,
+            y=0.98,
+            xref="paper",
+            yref="paper",
+            xanchor="left",
+            yanchor="top",
+            align="left",
+            showarrow=False,
+            text=readings(i),
+            font=dict(size=14, color="#e2e8f0")
+        )
+
+    # Display the initial readings
+    fig.add_annotation(**balance_panel(0))
+
+    # Generate animation frames
+    fig.frames = [
+        go.Frame(
+            name=str(i),
+            data=[create_frame(i)],
+            traces=[0],
+            layout=go.Layout(
+                annotations=static_annotations
+                + [balance_panel(i)]
+            )
+        )
+        for i in indices
+    ]
 
     return fig
