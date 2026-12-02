@@ -157,4 +157,13 @@ else:
     st.pyplot(fig)
     plt.close(fig)
 
-    st.subheader("Gas Properties")
+   st.subheader(f"Gas Properties — {gas}")
+
+    g1, g2, g3, g4 = st.columns(4)
+
+    g1.metric("Gas Constant (R)", f"{R:.4f} kJ/kg·K")
+    g2.metric("Specific Heat (Cp)", f"{C_p:.4f} kJ/kg·K")
+    g3.metric("Specific Heat (Cv)", f"{C_v:.4f} kJ/kg·K")
+    g4.metric("Heat Capacity Ratio", f"{C_p / C_v:.4f}")
+
+    st.divider()
