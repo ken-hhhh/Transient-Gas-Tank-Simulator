@@ -193,6 +193,10 @@ def create_tank_animation(time_history, mass_history,
         margin=dict(t=30, b=110, l=20, r=20),
         showlegend=False,
 
+        paper_bgcolor="#171717",
+        plot_bgcolor="#171717",
+        font=dict(color="#e2e8f0"),
+
         xaxis=dict(
             domain=[0.48, 1.0],
             range=[-0.5, 5.5],
@@ -222,7 +226,7 @@ def create_tank_animation(time_history, mass_history,
                 bordercolor="#60a5fa",
                 font=dict(color="#60a5fa", size=16),
                 showactive=False,
-                
+
                 buttons=[
                     dict(
                         label="Play",
