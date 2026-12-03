@@ -87,6 +87,7 @@ def create_tank_animation(time_history, mass_history,
 
         dE_dt = heat_rate + energy_in - energy_out
 
+        # The balance above is a rate in kW. This difference is energy stored since t = 0, in kJ.
         delta_U = U - energy_history[0]
 
         return (

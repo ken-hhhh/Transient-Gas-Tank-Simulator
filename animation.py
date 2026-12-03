@@ -80,7 +80,7 @@ def animate_tank(canvas, time_history, mass_history,
     T_initial = temperature_history[0]
     particles = []
 
-    # Initial gas population
+    # Scale the particle count to the largest mass in this run.
     n_initial = round(100 * mass_history[0] / m_max)
 
     for _ in range(n_initial):

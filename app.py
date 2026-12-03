@@ -195,6 +195,7 @@ else:
     C_v = result["C_v"]
     heat_rate = result.get("heat_rate", 0.0)
 
+    # H = m cp T gives the total enthalpy of the gas remaining in the tank.
     enthalpy_history = [
         m * C_p * temp
         for m, temp in zip(mass_history, temperature_history)

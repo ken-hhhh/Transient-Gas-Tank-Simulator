@@ -21,6 +21,7 @@ m_initial = (P * V) / (R * T)
 U_initial = (m_initial * C_v * T)
 
 m_exact = m_initial - m_out * t_end
+# For adiabatic discharge, temperature falls as the remaining mass fraction decreases.
 T_exact = T * (m_exact / m_initial) ** (gamma -1)
 U_exact = m_exact * C_v * T_exact
 P_exact = (m_exact * R * T_exact) / (V)

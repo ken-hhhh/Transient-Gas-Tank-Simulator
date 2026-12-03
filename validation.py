@@ -17,6 +17,7 @@ def get_positive_float(prompt):
             print("Please enter a valid number.")
 
 
+# Zero is a valid flow rate when the inlet or outlet is closed.
 def get_nonnegative_float(prompt):
     while True:
         try:

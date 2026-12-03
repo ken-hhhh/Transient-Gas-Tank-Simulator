@@ -11,7 +11,7 @@ def plot_results(time_history, mass_history, energy_history, temperature_history
     ax1.set_title("Tank Mass vs. Time")
     ax1.grid(True)
 
-    # 2. Energy
+    # Total internal energy in the tank, in kJ.
     ax2 = fig.add_subplot(2, 2, 2)
     ax2.plot(time_history, energy_history)
     ax2.set_xlabel("Time [s]")

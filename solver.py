@@ -20,6 +20,7 @@ def simulate_tank(P, V, T, R, C_p, C_v, m_in, m_out, T_in, dt, t_end, *, heat_ra
             break
 
         h_in = C_p * T_in
+        # The tank is well mixed, so gas exits at the current tank temperature.
         h_out = C_p * T
 
         dU = (heat_rate + m_in * h_in - m_out * h_out) * dt_actual

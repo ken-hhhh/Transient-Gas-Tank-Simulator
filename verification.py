@@ -18,6 +18,7 @@ t_end = 10
 m_initial = (P * V) / (R * T)
 U_initial = (m_initial * C_v * T)
 
+# With the outlet closed and a constant inlet state, mass and energy rise linearly.
 m_exact = m_initial + m_in * t_end
 U_exact = U_initial + m_in * C_p * T_in * t_end
 

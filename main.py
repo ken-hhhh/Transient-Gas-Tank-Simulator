@@ -16,7 +16,7 @@ V = get_positive_float("What's initial Volume? [m^3]: ")                     # V
 t_end = get_positive_float("Enter desired duration of filling/emptying: ")                  # Simulation end time [s]
 dt = get_valid_timestep("Enter desired dt [s]: ", t_end)                   # Time step [s]
 
-# Define mass flow rate
+# Set either flow rate to zero to close that side of the tank.
 m_in = get_nonnegative_float("Enter desired inlet mass flow rate [kg/s]: ")                   # kg/s
 m_out = get_nonnegative_float("Enter desired outlet mass flow rate [kg/s]: ")                   # kg/s
 T_in = get_positive_float("Enter desired incoming gas temperature [K]: ")            # K, inlet gas temperature

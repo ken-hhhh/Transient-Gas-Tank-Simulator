@@ -21,7 +21,7 @@ input_frame.pack(side="top", padx=15, pady=15, anchor="n")
 graph_frame = tk.LabelFrame(root, text="Simulation Results")
 graph_frame.pack(side="right", fill="both", expand=True, padx=15, pady=15)
 
-#Add graphics
+# These starting values describe air filling a rigid tank with the outlet closed.
 
 tk.Label(input_frame, text="Initial Pressure [kPa]").grid(row=0, column=0)
 

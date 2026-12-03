@@ -61,6 +61,7 @@ def evaluate_mission(time_history, mass_history, temperature_history,
     success = not failures
     # Instructional points, not thermodynamic efficiency.
     pressure_score = 60 * max(0.0, 1 - pressure_error / PRESSURE_TOLERANCE)
+    # Compare the gain in stored energy with the enthalpy carried in during filling.
     retention = max(0.0, min(1.0, delta_U / energy_supplied)) if energy_supplied > 0 else 0.0
     energy_score = 25 * retention
     time_score = 15 * max(0.0, min(1.0, (TIME_LIMIT - elapsed) / (TIME_LIMIT - MIN_DURATION)))
