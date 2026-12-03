@@ -6,9 +6,11 @@ import math
 
 def create_tank_animation(time_history, mass_history,
                           temperature_history, pressure_history,
-                          m_in, m_out, C_p, T_in, energy_history):
+                          m_in, m_out, C_p, T_in, energy_history, *,
+                          heater_power=None):
 
     random.seed(42)
+    heat_rate = 0.0 if heater_power is None else heater_power
 
     max_mass = max(mass_history)
     min_temp = min(temperature_history)
@@ -61,8 +63,8 @@ def create_tank_animation(time_history, mass_history,
             hoverinfo="skip"
         )
 
-    
-    
+
+
     def readings(i):
 
         t = time_history[i]
@@ -80,13 +82,10 @@ def create_tank_animation(time_history, mass_history,
         h_out = C_p * T
 
         # Energy transfer rates [kW]
-        Q_dot = 0
-        W_dot = 0
-
         energy_in = m_in * h_in
         energy_out = m_out * h_out
 
-        dE_dt = Q_dot - W_dot + energy_in - energy_out
+        dE_dt = heat_rate + energy_in - energy_out
 
         delta_U = U - energy_history[0]
 
@@ -107,7 +106,7 @@ def create_tank_animation(time_history, mass_history,
             f"<b>ENERGY BALANCE</b><br><br>"
             f"dE/dt = Q̇ − Ẇ + ṁ<sub>i</sub>h<sub>i</sub>"
             f" − ṁ<sub>e</sub>h<sub>e</sub><br>"
-            f"= 0 − 0 + {energy_in:.3f}"
+            f"= {heat_rate:.3f} − 0 + {energy_in:.3f}"
             f" − {energy_out:.3f}<br>"
             f"<b>= {dE_dt:+.3f} kW</b><br><br>"
 
@@ -184,8 +183,22 @@ def create_tank_animation(time_history, mass_history,
             arrowcolor="green"
         )
 
-    
-    
+    if heater_power is not None:
+        heater_color = "#fbbf24" if heat_rate > 0 else "#94a3b8"
+        fig.add_shape(
+            type="rect", x0=1.65, x1=3.35, y0=0.04, y1=0.45,
+            line=dict(color=heater_color, width=2), fillcolor="#292524"
+        )
+        fig.add_annotation(
+            x=2.5, y=0.245, text=f"HEATER · {heat_rate:.2f} kW",
+            showarrow=False, font=dict(color=heater_color, size=11)
+        )
+        if heat_rate > 0:
+            fig.add_annotation(
+                x=2.5, y=1, ax=2.5, ay=0.45, axref="x", ayref="y",
+                showarrow=True, arrowhead=3, arrowwidth=3, arrowcolor=heater_color
+            )
+
     # Configure tank layout and animation controls
     fig.update_layout(
         title_text="",
@@ -206,7 +219,7 @@ def create_tank_animation(time_history, mass_history,
         ),
 
         yaxis=dict(
-            range=[0.5, 5.5],
+            range=[-0.2 if heater_power is not None else 0.5, 5.5],
             visible=False,
             fixedrange=True,
             scaleanchor="x",
@@ -286,7 +299,7 @@ def create_tank_animation(time_history, mass_history,
     )
 
 
-    # Preserve inlet and outlet annotations
+    # Preserve the device and flow annotations across animation frames.
     static_annotations = [
         a.to_plotly_json()
         for a in fig.layout.annotations

@@ -1,4 +1,4 @@
-"""Instructional pressure-target challenge for the existing tank solver."""
+"""Instructional pressure and internal energy challenges for the tank solver."""
 import math
 
 TARGET_PRESSURE = 250.0  # kPa absolute
@@ -13,6 +13,31 @@ TIME_STEP = 0.01  # s
 MAX_FLOW = 0.02  # kg/s
 MIN_INLET_TEMPERATURE = 250.0  # K
 MAX_INLET_TEMPERATURE = 500.0  # K
+TARGET_ENERGY = 30.0  # kJ
+ENERGY_TOLERANCE = 0.5  # kJ
+THERMAL_MAX_TEMPERATURE = 450.0  # K
+THERMAL_OUTLET_FLOW = 0.002  # kg/s
+MAX_HEAT_RATE = 2.0  # kW
+
+
+def check_mission_constraints(time_history, mass_history, temperature_history,
+                              pressure_history, energy_history, t_end,
+                              max_temperature):
+    elapsed = time_history[-1] - time_history[0]
+    failures = []
+    histories = (time_history, mass_history, temperature_history,
+                 pressure_history, energy_history)
+    if not all(math.isfinite(value) for history in histories for value in history):
+        failures.append("The simulation returned a nonfinite state.")
+    if max(temperature_history) > max_temperature + 1e-8:
+        failures.append(f"The tank exceeded the {max_temperature:g} K temperature limit.")
+    if elapsed > TIME_LIMIT + 1e-8 or elapsed < MIN_DURATION - 1e-8:
+        failures.append("Operating duration is outside the permitted range.")
+    if not math.isclose(elapsed, t_end, rel_tol=0, abs_tol=1e-8):
+        failures.append("The solver terminated before the selected duration.")
+    if any(min(history) <= 0 for history in histories[1:]):
+        failures.append("The tank reached a nonphysical state.")
+    return failures
 
 
 def evaluate_mission(time_history, mass_history, temperature_history,
@@ -26,21 +51,12 @@ def evaluate_mission(time_history, mass_history, temperature_history,
     energy_supplied = m_in * C_p * T_in * elapsed
     delta_U = energy_history[-1] - energy_history[0]
 
-    failures = []
-    if not all(math.isfinite(v) for history in (time_history, mass_history,
-               temperature_history, pressure_history, energy_history)
-               for v in history):
-        failures.append("The simulation returned a nonfinite state.")
+    failures = check_mission_constraints(
+        time_history, mass_history, temperature_history, pressure_history,
+        energy_history, t_end, MAX_TEMPERATURE
+    )
     if pressure_error > PRESSURE_TOLERANCE + 1e-8:
-        failures.append("Final pressure is outside the target band (245–255 kPa).")
-    if peak_temperature > MAX_TEMPERATURE + 1e-8:
-        failures.append("The tank exceeded the 400 K temperature limit.")
-    if elapsed > TIME_LIMIT + 1e-8 or elapsed < MIN_DURATION - 1e-8:
-        failures.append("Operating duration is outside the permitted range.")
-    if not math.isclose(elapsed, t_end, rel_tol=0, abs_tol=1e-8):
-        failures.append("The solver terminated before the selected duration.")
-    if min(mass_history) <= 0 or min(temperature_history) <= 0 or min(pressure_history) <= 0 or min(energy_history) <= 0:
-        failures.append("The tank reached a nonphysical state.")
+        failures.insert(0, "Final pressure is outside the target band (245–255 kPa).")
 
     success = not failures
     # Instructional points, not thermodynamic efficiency.
@@ -56,3 +72,19 @@ def evaluate_mission(time_history, mass_history, temperature_history,
                 energy_supplied=energy_supplied, delta_U=delta_U,
                 pressure_score=pressure_score, energy_score=energy_score,
                 time_score=time_score)
+
+
+def evaluate_thermal_mission(time_history, mass_history, energy_history,
+                             temperature_history, pressure_history, t_end):
+    failures = check_mission_constraints(
+        time_history, mass_history, temperature_history, pressure_history,
+        energy_history, t_end, THERMAL_MAX_TEMPERATURE
+    )
+    energy_error = abs(energy_history[-1] - TARGET_ENERGY)
+    if energy_error > ENERGY_TOLERANCE + 1e-8:
+        low = TARGET_ENERGY - ENERGY_TOLERANCE
+        high = TARGET_ENERGY + ENERGY_TOLERANCE
+        failures.insert(0, f"Final internal energy is outside the target band ({low:g}–{high:g} kJ).")
+    return dict(success=not failures, failures=failures, energy_error=energy_error,
+                peak_temperature=max(temperature_history),
+                elapsed_time=time_history[-1] - time_history[0])

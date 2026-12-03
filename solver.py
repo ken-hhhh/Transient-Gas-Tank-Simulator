@@ -1,4 +1,5 @@
-def simulate_tank(P, V, T, R, C_p, C_v, m_in, m_out, T_in, dt, t_end):
+def simulate_tank(P, V, T, R, C_p, C_v, m_in, m_out, T_in, dt, t_end, *, heat_rate=0.0):
+    """Simulate a rigid tank with a constant heat input rate in kW."""
     m = (P * V) / (R * T)
     t = 0
     u = C_v * T
@@ -10,7 +11,7 @@ def simulate_tank(P, V, T, R, C_p, C_v, m_in, m_out, T_in, dt, t_end):
     temperature_history = [T]
     pressure_history = [P]
 
-    
+
     while t < t_end:
         dt_actual = min(dt, t_end - t)
         m_new = m + (m_in - m_out) * dt_actual
@@ -19,9 +20,9 @@ def simulate_tank(P, V, T, R, C_p, C_v, m_in, m_out, T_in, dt, t_end):
             break
 
         h_in = C_p * T_in
-        h_out = C_p * T 
+        h_out = C_p * T
 
-        dU = (m_in * h_in - m_out * h_out) * dt_actual
+        dU = (heat_rate + m_in * h_in - m_out * h_out) * dt_actual
         U_new = U + dU
         if U_new <= 0:
             print("Invalid internal energy. Simulation stopped.")
@@ -41,5 +42,3 @@ def simulate_tank(P, V, T, R, C_p, C_v, m_in, m_out, T_in, dt, t_end):
         pressure_history.append(P)
 
     return time_history, mass_history, energy_history, temperature_history, pressure_history
-
-        
