@@ -17,7 +17,7 @@ st.set_page_config(
 st.title("Transient Gas Tank Simulator")
 st.caption("AME 310 | Thermodynamics")
 
-# Separate histories for Free Play and the challenge.
+# Keep a separate attempt for each operating mode.
 for key, default in {
     "simulation_id": 0,
     "mode_results": {},
@@ -29,17 +29,24 @@ for key, default in {
 # Keep the mode selector visible above the simulation results.
 mode = st.radio(
     "Operating Mode",
-    ["Free Play", "Pressure Target Challenge"],
+    ["Free Play", "Pressure Target Challenge", "Internal Energy Target Challenge"],
     horizontal=True,
     key="operating_mode"
 )
-challenge = mode == "Pressure Target Challenge"
+pressure_challenge = mode == "Pressure Target Challenge"
+thermal_challenge = mode == "Internal Energy Target Challenge"
+challenge = pressure_challenge or thermal_challenge
+heat_rate = 0.0
 st.divider()
 # Mode selector is outside the form, so switching modes updates controls.
-with st.sidebar.form("challenge_parameters" if challenge else "simulation_parameters"):
+with st.sidebar.form(f"{mode}_parameters"):
     st.header("Mission Controls" if challenge else "Simulation Parameters")
-    prefix = "challenge" if challenge else "free"
-    gas = st.selectbox("Gas Species", supported_gases, key=f"{prefix}_gas")
+    if thermal_challenge:
+        gas = "Air"
+        st.write(f"Gas: {gas}")
+    else:
+        prefix = "challenge" if pressure_challenge else "free"
+        gas = st.selectbox("Gas Species", supported_gases, key=f"{prefix}_gas")
 
     if challenge:
         P = mission.INITIAL_PRESSURE
@@ -48,14 +55,21 @@ with st.sidebar.form("challenge_parameters" if challenge else "simulation_parame
         dt = mission.TIME_STEP
         st.caption(f"Fixed initial conditions: {P:g} kPa absolute, {T:g} K, "
                    f"{V:g} m³; time step {dt:g} s.")
-        m_in = st.number_input("Inlet Mass Flow [kg/s]", 0.0, mission.MAX_FLOW,
-                               0.01, 0.0001, format="%.4f", key="challenge_in")
-        m_out = st.number_input("Outlet Mass Flow [kg/s]", 0.0, mission.MAX_FLOW,
-                                0.0, 0.0001, format="%.4f", key="challenge_out")
-        T_in = st.slider("Inlet Temperature [K]", mission.MIN_INLET_TEMPERATURE,
-                         mission.MAX_INLET_TEMPERATURE, 350.0, step=5.0)
+        if thermal_challenge:
+            m_in, m_out, T_in = 0.0, mission.THERMAL_OUTLET_FLOW, T
+            st.caption(f"Inlet closed. Fixed outlet flow: {m_out:.4f} kg/s.")
+            heat_rate = st.slider("External Heater Power [kW]", 0.0,
+                                  mission.MAX_HEAT_RATE, 0.0, step=0.01)
+        else:
+            m_in = st.number_input("Inlet Mass Flow [kg/s]", 0.0, mission.MAX_FLOW,
+                                   0.01, 0.0001, format="%.4f", key="challenge_in")
+            m_out = st.number_input("Outlet Mass Flow [kg/s]", 0.0, mission.MAX_FLOW,
+                                    0.0, 0.0001, format="%.4f", key="challenge_out")
+            T_in = st.slider("Inlet Temperature [K]", mission.MIN_INLET_TEMPERATURE,
+                             mission.MAX_INLET_TEMPERATURE, 350.0, step=5.0)
         t_end = st.slider("Operating Duration [s]", mission.MIN_DURATION,
-                          mission.TIME_LIMIT, mission.TIME_LIMIT, step=0.1)
+                          mission.TIME_LIMIT, mission.TIME_LIMIT, step=0.1,
+                          key=f"{mode}_duration")
     else:
         P = st.number_input("Initial Pressure [kPa]", value=100.0)
         T = st.number_input("Initial Temperature [K]", value=300.0)
@@ -69,7 +83,7 @@ with st.sidebar.form("challenge_parameters" if challenge else "simulation_parame
     run = st.form_submit_button("Launch Mission" if challenge else "Run Simulation", type="primary")
     st.caption("Submit to apply your changes. Displayed results use the last submitted inputs.")
 
-if challenge:
+if pressure_challenge:
     st.header("Mission 01 — Pressure Target Challenge")
     st.write("Choose a gas and operating conditions to achieve the final pressure target "
              "without exceeding the temperature or time limits.")
@@ -81,6 +95,15 @@ if challenge:
                "and complete the chosen duration. Score: accuracy 60, energy retention 25, "
                "time economy 15. Failed missions score zero.")
     st.divider()
+elif thermal_challenge:
+    st.header("Mission 02 — Internal Energy Target Challenge")
+    st.write("Set the heater power and duration to reach the target internal energy "
+             "while air leaves the tank.")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Target internal energy", f"{mission.TARGET_ENERGY:g} ± {mission.ENERGY_TOLERANCE:g} kJ")
+    c2.metric("Peak temperature limit", f"{mission.THERMAL_MAX_TEMPERATURE:g} K")
+    c3.metric("Time limit", f"{mission.TIME_LIMIT:g} s")
+    st.divider()
 
 # Calculate a new simulation only when the form is submitted
 if run:
@@ -88,7 +111,7 @@ if run:
     st.session_state.mode_results.pop(mode, None)
     st.session_state.mode_errors.pop(mode, None)
 
-    values = [P, T, V, m_in, m_out, T_in, t_end, dt]
+    values = [P, T, V, m_in, m_out, T_in, t_end, dt, heat_rate]
 
     if not all(math.isfinite(value) for value in values):
         st.session_state.mode_errors[mode] = "All values must be finite."
@@ -110,7 +133,7 @@ if run:
 
         histories = simulate_tank(
             P, V, T, R, C_p, C_v,
-            m_in, m_out, T_in, dt, t_end
+            m_in, m_out, T_in, dt, t_end, heat_rate=heat_rate
         )
 
         # Assign a new chart identity for each successful submission
@@ -131,16 +154,21 @@ if run:
             "dt": dt,
             "R": R,
             "C_p": C_p,
-            "C_v": C_v
+            "C_v": C_v,
+            "heat_rate": heat_rate,
         }
 
-        if challenge:
+        if pressure_challenge:
             times, masses, energies, temperatures, pressures = histories
             outcome = mission.evaluate_mission(
                 times, masses, temperatures, pressures, energies,
                 m_in, C_p, T_in, t_end
             )
             st.session_state.mode_results[mode]["mission"] = outcome
+        elif thermal_challenge:
+            st.session_state.mode_results[mode]["mission"] = mission.evaluate_thermal_mission(
+                *histories, t_end
+            )
 
 # Display only the results belonging to the selected operating mode.
 result = st.session_state.mode_results.get(mode)
@@ -165,6 +193,7 @@ else:
     R = result["R"]
     C_p = result["C_p"]
     C_v = result["C_v"]
+    heat_rate = result.get("heat_rate", 0.0)
 
     enthalpy_history = [
         m * C_p * temp
@@ -178,7 +207,8 @@ else:
                    f"Inlet: {m_in:.4f} kg/s | Outlet: {m_out:.4f} kg/s")
         tank_fig = create_tank_animation(
             time_history, mass_history, temperature_history,
-            pressure_history, m_in, m_out, C_p, T_in, energy_history
+            pressure_history, m_in, m_out, C_p, T_in, energy_history,
+            heater_power=heat_rate if thermal_challenge else None
         )
         st.plotly_chart(
             tank_fig,
@@ -213,7 +243,7 @@ else:
     if challenge:
         outcome = result["mission"]
         st.divider()
-        st.subheader("Mission Score")
+        st.subheader("Mission Score" if pressure_challenge else "Mission Result")
         if outcome["success"]:
             st.success("MISSION ACCOMPLISHED — all constraints satisfied!")
             if run:
@@ -224,10 +254,14 @@ else:
                 st.write(reason)
 
         a, b, c = st.columns(3)
-        a.metric("Score", f"{outcome['score']:.1f} / 100")
-        b.metric("Pressure Error", f"{outcome['pressure_error']:.2f} kPa")
+        if pressure_challenge:
+            a.metric("Score", f"{outcome['score']:.1f} / 100")
+            b.metric("Pressure Error", f"{outcome['pressure_error']:.2f} kPa")
+            st.progress(outcome["score"] / 100)
+        else:
+            a.metric("Internal Energy Error", f"{outcome['energy_error']:.2f} kJ")
+            b.metric("Heat Added", f"{heat_rate * outcome['elapsed_time']:.2f} kJ")
         c.metric("Peak Temperature", f"{outcome['peak_temperature']:.2f} K")
-        st.progress(outcome["score"] / 100)
         st.caption(f"Elapsed time: {outcome['elapsed_time']:.2f} s. "
                    "Adjust your controls and launch another mission to try again.")
     else:
