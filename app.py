@@ -284,7 +284,8 @@ else:
             score_at_frame=score_at_frame if challenge else None,
             mission_passed=outcome["success"] if challenge else None,
             outlet_label="Outlet leak" if mode == "Outlet Leak Recovery" else "Outlet",
-            autoplay=challenge and run,
+            autoplay=run,
+            run_id=result["id"],
         )
         st.iframe(display, alt="Tank animation, readings, and playback controls")
 

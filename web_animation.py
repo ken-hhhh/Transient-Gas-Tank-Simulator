@@ -292,7 +292,7 @@ if (document.readyState === "loading") {
 def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
                         heater_power=None, outlet_label="Outlet", preview=False,
                         mission_duration=None, score_at_frame=None, mission_passed=None,
-                        autoplay=False):
+                        autoplay=False, run_id=None):
     """Build a tank view whose readings and playback controls can reflow independently."""
     times, masses, energies, temperatures, pressures = histories
     final_index = len(times) - 1
@@ -385,7 +385,10 @@ def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
                   f"const autoplay = {json.dumps(autoplay)};\n" + _PLAYBACK_SCRIPT)
 
     fig = _tank_figure(times, masses, temperatures, m_in, m_out, indices, heater_power)
+    # A new submission gets a fresh chart, even when the inputs are identical.
+    chart_id = "tank-preview" if run_id is None else f"tank-run-{run_id}"
     plot = fig.to_html(full_html=False, auto_play=False, post_script=script,
+                       div_id=chart_id,
                        default_height="100%", config={"responsive": True, "staticPlot": True})
 
     mass_balance = (
