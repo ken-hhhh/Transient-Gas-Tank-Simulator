@@ -1,5 +1,6 @@
-"""Plotly playback for the tank state, pipe flows, and mission score."""
+"""Responsive tank display with Plotly for the vessel and HTML for its instruments."""
 
+import json
 import math
 import random
 from html import escape
@@ -7,17 +8,9 @@ from html import escape
 import plotly.graph_objects as go
 
 
-def create_tank_animation(time_history, mass_history, temperature_history, pressure_history,
-                          m_in, m_out, C_p, T_in, energy_history, *, heater_power=None,
-                          mission_duration=None, score_at_frame=None, mission_passed=None,
-                          outlet_label="Outlet"):
-    heat_rate = 0.0 if heater_power is None else heater_power
+def _tank_figure(time_history, mass_history, temperature_history, m_in, m_out,
+                 indices, heater_power):
     max_mass = max(mass_history)
-    final_index = len(time_history) - 1
-    stride = max(1, math.ceil(final_index / 90))
-    indices = list(range(0, final_index, stride)) + [final_index]
-    playback_duration = time_history[-1] - time_history[0]
-    frame_ms = max(35, min(200, round(1000 * playback_duration / max(1, len(indices) - 1))))
 
     rng = random.Random(42)
     particles = [(rng.random(), rng.uniform(-0.94, 0.94), rng.uniform(0, 6.28))
@@ -57,25 +50,14 @@ def create_tank_animation(time_history, mass_history, temperature_history, press
         fig.add_shape(type="line", x0=x, x1=x, y0=1.55, y1=4.45,
                       line=dict(color="#34536a", width=1, dash="dot"), layer="below")
 
-    def pipe_label(x, label, rate, color):
-        fig.add_annotation(x=x, y=3.72, text=f"<b>{escape(label)}</b><br>"
-                           f"{rate:.4f} kg/s", showarrow=False,
-                           font=dict(color=color, size=13))
+    for x, rate in ((1.17, m_in), (10.83, m_out)):
         if rate == 0:
             fig.add_annotation(x=x, y=3, text="<b>X</b>", showarrow=False,
                                font=dict(color="#fda4af", size=17))
 
-    pipe_label(1.17, "Inlet", m_in, "#69e5ee")
-    pipe_label(10.83, outlet_label, m_out, "#ffb16b")
-    if heater_power is not None:
-        heater_color = "#fbbf24" if heat_rate else "#94a3b8"
-        fig.add_annotation(x=6, y=0.37, text=f"<b>Heater · {heat_rate:.2f} kW</b>",
-                           showarrow=False, font=dict(color=heater_color, size=13))
-        if heat_rate > 0:
-            fig.add_annotation(x=6, y=1.3, ax=6, ay=0.65, axref="x", ayref="y",
-                               showarrow=True, arrowhead=3, arrowcolor=heater_color)
-
-    pipe_annotations = list(fig.layout.annotations)
+    if heater_power:
+        fig.add_annotation(x=6, y=1.3, ax=6, ay=0.45, axref="x", ayref="y",
+                           showarrow=True, arrowhead=3, arrowcolor="#fbbf24")
 
     def pipe_trace(rate, left, right, color, time):
         # Both streams move left to right. The left pipe enters the vessel and the right exits.
@@ -109,85 +91,336 @@ def create_tank_animation(time_history, mass_history, temperature_history, press
         return [gas, pipe_trace(m_in, 0.48, 2.68, "#69e5ee", t),
                 pipe_trace(m_out, 9.32, 11.52, "#ffb16b", t)]
 
-    def annotations(i):
-        t = time_history[i]
-        elapsed = t - time_history[0]
-        m = mass_history[i]
-        temperature = temperature_history[i]
-        energy = energy_history[i]
-        h_in = C_p * T_in
-        h_out = C_p * temperature
-        energy_in = m_in * h_in
-        energy_out = m_out * h_out
-        content = (
-            f"<b>Tank state at {t:.2f} s</b><br>"
-            f"Pressure: {pressure_history[i]:.2f} kPa<br>"
-            f"Temperature: {temperature:.2f} K<br>"
-            f"Gas mass: {m:.4f} kg<br>"
-            f"Internal energy: {energy:.2f} kJ<br><br>"
-            f"<b>Mass balance</b><br>"
-            f"Net flow: {m_in - m_out:+.4f} kg/s<br>"
-            f"Gas supplied: {m_in * elapsed * 1000:.1f} g<br>"
-            f"Gas discharged: {m_out * elapsed * 1000:.1f} g<br>"
-            f"Change in gas mass: {m - mass_history[0]:+.4f} kg<br><br>"
-            f"<b>Energy balance</b><br>"
-            f"Heat in: {heat_rate:.3f} kW<br>"
-            f"Enthalpy in: {energy_in:.3f} kW<br>"
-            f"Enthalpy out: {energy_out:.3f} kW<br>"
-            f"Net rate: {heat_rate + energy_in - energy_out:+.3f} kW<br>"
-            f"Change in internal energy: {energy - energy_history[0]:+.3f} kJ"
-        )
-        view = [*pipe_annotations, dict(xref="paper", yref="paper", x=0.015, y=0.94,
-                                       xanchor="left", yanchor="top", align="left",
-                                       showarrow=False, text=content,
-                                       font=dict(color="#e6eef5", size=14))]
-        if score_at_frame is not None and mission_duration is not None:
-            remaining = max(0.0, mission_duration - elapsed)
-            label = "Provisional score" if i < final_index else "Final score"
-            result = "" if i < final_index else (" · Passed" if mission_passed else " · Failed")
-            color = "#8eecce" if i < final_index or mission_passed else "#fda4af"
-            view.append(dict(
-                xref="paper", yref="paper", x=0.33, y=0.99, xanchor="left", yanchor="top",
-                showarrow=False, align="left",
-                text=f"<b>{label}: {score_at_frame(i):.1f}/100{result}</b><br>"
-                     f"Mission time: {elapsed:.2f} / {mission_duration:g} s · {remaining:.2f} s left",
-                font=dict(color=color, size=15),
-            ))
-        return view
-
     fig.add_traces(traces(0))
     fig.update_layout(
-        height=560, margin=dict(t=28, b=94, l=18, r=18),
-        paper_bgcolor="#0a1824", plot_bgcolor="#0a1824",
-        showlegend=False, font=dict(color="#dce8f1"),
-        xaxis=dict(domain=[0.32, 1.0], range=[0, 12], visible=False, fixedrange=True),
-        yaxis=dict(range=[0, 5.4], domain=[0.08, 0.81], visible=False,
-                   fixedrange=True, scaleanchor="x", constrain="domain"),
-        annotations=annotations(0),
-        updatemenus=[dict(
-            type="buttons", direction="left", x=0.025, y=-0.05, xanchor="left", yanchor="top",
-            bgcolor="#153147", bordercolor="#6e91a9", font=dict(color="#e6eef5"), showactive=False,
-            buttons=[
-                dict(label="Play", method="animate", args=[None, dict(
-                    frame=dict(duration=frame_ms, redraw=True), transition=dict(duration=0),
-                    fromcurrent=True, mode="immediate")]),
-                dict(label="Pause", method="animate", args=[[None], dict(
-                    frame=dict(duration=0, redraw=False), transition=dict(duration=0),
-                    mode="immediate")]),
-            ],
-        )],
-        sliders=[dict(
-            x=0.32, len=0.67, y=-0.06, active=0, currentvalue=dict(prefix="Simulation time: ", suffix=" s"),
-            steps=[dict(label=f"{time_history[i]:.2f}", method="animate",
-                        args=[[str(i)], dict(mode="immediate", frame=dict(duration=0, redraw=True),
-                                             transition=dict(duration=0))])
-                   for i in indices],
-        )],
+        autosize=True, margin=dict(t=4, b=4, l=4, r=4, pad=0),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        showlegend=False,
+        xaxis=dict(range=[0, 12], visible=False, fixedrange=True, constrain="domain"),
+        yaxis=dict(range=[0.15, 5.15], visible=False, fixedrange=True,
+                   scaleanchor="x", constrain="domain"),
     )
-    fig.frames = [
-        go.Frame(name=str(i), data=traces(i), traces=[0, 1, 2],
-                 layout=go.Layout(annotations=annotations(i)))
-        for i in indices
-    ]
+    if len(indices) > 1:
+        fig.frames = [go.Frame(name=str(i), data=traces(i), traces=[0, 1, 2]) for i in indices]
     return fig
 
+
+_DISPLAY_STYLE = """
+<style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    .tank-display {
+        background: #0a1824;
+        border: 1px solid #284253;
+        border-radius: 12px;
+        color: #edf5fa;
+        display: grid;
+        font: 14px/1.4 system-ui, sans-serif;
+        gap: 12px;
+        padding: 15px 17px;
+    }
+    .tank-display h2 { font-size: 17px; line-height: 1.25; margin: 0; }
+    .tank-display p, .tank-display dl, .tank-display dd { margin: 0; }
+    .tank-display dt, .tank-display .muted { color: #adc3d1; }
+    .tank-display dd, .tank-display strong { font-variant-numeric: tabular-nums; }
+    .tank-head {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 24px;
+        justify-content: space-between;
+    }
+    .tank-score { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+    .tank-score strong { color: #8eecce; font-size: 18px; }
+    .tank-score[data-status="failed"] strong { color: #fda4af; }
+    .tank-main {
+        display: grid;
+        grid-template-columns: minmax(185px, .8fr) minmax(0, 2fr);
+        grid-template-areas: "state vessel";
+        gap: 12px;
+    }
+    .tank-state {
+        grid-area: state;
+        align-content: center;
+        background: #102333;
+        border-radius: 8px;
+        display: grid;
+        gap: 10px 12px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 13px;
+    }
+    .tank-state dt, .tank-ports dt { font-size: 12px; }
+    .tank-state dd {
+        font-size: clamp(14px, 2.2vw, 18px);
+        font-weight: 650;
+        overflow-wrap: anywhere;
+    }
+    .tank-vessel { grid-area: vessel; min-width: 0; }
+    .tank-ports {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(85px, 1fr));
+        gap: 5px 10px;
+        text-align: center;
+    }
+    .tank-ports dd { font-weight: 650; overflow-wrap: anywhere; }
+    .tank-ports .inlet dd { color: #69e5ee; }
+    .tank-ports .outlet dd { color: #ffb16b; }
+    .tank-ports .heater dd { color: #fbbf24; }
+    .tank-plot { height: clamp(130px, 24vw, 180px); }
+    .tank-playback {
+        align-items: center;
+        border-top: 1px solid #284253;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 10px 16px;
+        padding-top: 10px;
+    }
+    .tank-buttons { display: flex; gap: 6px; }
+    .tank-buttons button {
+        background: #163449;
+        border: 1px solid #43647a;
+        border-radius: 5px;
+        color: #edf5fa;
+        cursor: pointer;
+        font: inherit;
+        min-height: 36px;
+        min-width: 68px;
+        padding: 4px 8px;
+    }
+    .tank-buttons button:enabled:hover { background: #244b64; }
+    .tank-buttons button:disabled { color: #9bb2c1; background: #102333; cursor: default; }
+    .tank-display :focus-visible { outline: 2px solid #69e5ee; outline-offset: 3px; }
+    .tank-time { display: flex; flex-wrap: wrap; gap: 2px 10px; justify-content: space-between; }
+    .tank-playback input { accent-color: #69e5ee; display: block; margin: 4px 0; width: 100%; }
+    .tank-balances { border-top: 1px solid #284253; padding-top: 8px; }
+    .tank-balances summary { cursor: pointer; width: fit-content; }
+    .balance-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 10px; }
+    .balance-columns h3 { font: inherit; font-weight: 650; margin: 0 0 5px; }
+    .balance-columns dl div {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 2px 10px;
+        padding: 3px 0;
+    }
+    @media (max-width: 535px) {
+        .tank-display { gap: 10px; padding: 12px; }
+        .tank-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "vessel" "state"; }
+        .tank-state { padding: 10px 12px; }
+        .tank-playback, .balance-columns { grid-template-columns: minmax(0, 1fr); }
+    }
+</style>
+"""
+
+
+_PLAYBACK_SCRIPT = """
+function bindTankPlayback() {
+    const graph = document.getElementById("{plot_id}");
+    const panel = graph.closest(".tank-display");
+    const timeline = panel.querySelector("input[type=range]");
+    const playButton = panel.querySelector('[data-control="play"]');
+    const pauseButton = panel.querySelector('[data-control="pause"]');
+    const score = panel.querySelector(".tank-score");
+    const frameIndices = new Map(frameReadings.map((reading, index) => [reading.frame, index]));
+    const fields = [...panel.querySelectorAll("[data-reading]")];
+    let activeFrame = 0;
+    let playbackRequest = 0;
+
+    function showFrame(index) {
+        activeFrame = index;
+        const reading = frameReadings[index];
+        timeline.value = index;
+        timeline.setAttribute("aria-valuetext", reading.time);
+        for (const field of fields) {
+            field.textContent = reading[field.dataset.reading];
+        }
+        if (score) score.dataset.status = reading.status;
+    }
+
+    function setPlaying(playing) {
+        playButton.disabled = playing;
+        pauseButton.disabled = !playing;
+        playButton.textContent = !playing && activeFrame === frameReadings.length - 1 ? "Replay" : "Play";
+    }
+
+    function animate(frameNames, delay) {
+        return Plotly.animate(graph, frameNames, {
+            mode: "immediate", transition: {duration: 0},
+            frame: {duration: delay, redraw: true}
+        });
+    }
+
+    function play() {
+        const request = ++playbackRequest;
+        const start = activeFrame === frameReadings.length - 1 ? 0 : activeFrame;
+        setPlaying(true);
+        animate(frameReadings.slice(start).map(reading => reading.frame), frameDuration)
+            .catch(() => {})
+            .finally(() => { if (request === playbackRequest) setPlaying(false); });
+    }
+
+    graph.on("plotly_animatingframe", event => {
+        const index = frameIndices.get(event.name);
+        if (index !== undefined) showFrame(index);
+    });
+    playButton.addEventListener("click", play);
+    pauseButton.addEventListener("click", () => {
+        ++playbackRequest;
+        setPlaying(false);
+        animate([null], 0).catch(() => {});
+    });
+    timeline.addEventListener("input", () => {
+        ++playbackRequest;
+        const index = Number(timeline.value);
+        showFrame(index);
+        setPlaying(false);
+        animate([frameReadings[index].frame], 0).catch(() => {});
+    });
+    if (autoplay) play();
+}
+
+// Plotly can finish drawing before the browser has parsed the controls below it.
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindTankPlayback, {once: true});
+} else {
+    bindTankPlayback();
+}
+"""
+
+
+def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
+                        heater_power=None, outlet_label="Outlet", preview=False,
+                        mission_duration=None, score_at_frame=None, mission_passed=None,
+                        autoplay=False):
+    """Build a tank view whose readings and playback controls can reflow independently."""
+    times, masses, energies, temperatures, pressures = histories
+    final_index = len(times) - 1
+    stride = max(1, math.ceil(final_index / 90))
+    indices = list(range(0, final_index, stride)) + [final_index]
+    elapsed = times[-1] - times[0]
+    frame_ms = max(35, min(200, round(1000 * elapsed / max(1, len(indices) - 1))))
+    has_score = score_at_frame is not None and mission_duration is not None
+    heat_rate = 0.0 if heater_power is None else heater_power
+    power_in = m_in * cp * inlet_temperature
+
+    readings = []
+    for i in indices:
+        t = times[i] - times[0]
+        power_out = m_out * cp * temperatures[i]
+        frame = dict(
+            frame=str(i), time=f"{t:.2f} s",
+            pressure=f"{pressures[i]:.2f} kPa",
+            temperature=f"{temperatures[i]:.2f} K",
+            mass=f"{masses[i]:.4f} kg",
+            energy=f"{energies[i]:.2f} kJ",
+            supplied=f"{m_in * t * 1000:.1f} g",
+            discharged=f"{m_out * t * 1000:.1f} g",
+            mass_change=f"{masses[i] - masses[0]:+.4f} kg",
+            power_out=f"{power_out:.3f} kW",
+            net_power=f"{heat_rate + power_in - power_out:+.3f} kW",
+            energy_change=f"{energies[i] - energies[0]:+.3f} kJ",
+        )
+        if has_score:
+            final = i == final_index
+            remaining = max(0.0, mission_duration - t)
+            frame.update(
+                score=f"{score_at_frame(i):.1f} / 100",
+                score_label="Final score" if final else "Provisional score",
+                score_note=("Passed" if mission_passed else "Failed") if final else f"{remaining:.2f} s left",
+                status=("passed" if mission_passed else "failed") if final else "running",
+            )
+        readings.append(frame)
+
+    initial = readings[0]
+
+    def metric(label, key=None, value=None, css_class=""):
+        binding = f' data-reading="{key}"' if key else ""
+        shown = initial[key] if key else value
+        return f'<div class="{css_class}"><dt>{escape(label)}</dt><dd{binding}>{escape(shown)}</dd></div>'
+
+    tank_state = "".join(
+        metric(label, key) for label, key in (
+            ("Pressure", "pressure"), ("Temperature", "temperature"),
+            ("Gas mass", "mass"), ("Internal energy", "energy"),
+        )
+    )
+    ports = metric("Inlet", value=f"{m_in:.4f} kg/s", css_class="inlet")
+    ports += metric(outlet_label, value=f"{m_out:.4f} kg/s", css_class="outlet")
+    if heater_power is not None:
+        ports += metric("Heater", value=f"{heat_rate:.2f} kW", css_class="heater")
+
+    score_panel = ""
+    if has_score:
+        score_panel = (
+            f'<div class="tank-score" data-status="{initial["status"]}">'
+            f'<span class="muted" data-reading="score_label">{initial["score_label"]}</span>'
+            f'<strong data-reading="score">{initial["score"]}</strong>'
+            f'<span class="muted" data-reading="score_note">{initial["score_note"]}</span></div>'
+        )
+
+    playback = ""
+    script = None
+    if len(indices) > 1:
+        playback = f"""
+        <div class="tank-playback">
+            <div class="tank-buttons">
+                <button type="button" data-control="play">Play</button>
+                <button type="button" data-control="pause" disabled>Pause</button>
+            </div>
+            <div>
+                <div class="tank-time">
+                    <label for="tank-timeline">Simulation time</label>
+                    <strong><span data-reading="time">{initial["time"]}</span> / {elapsed:.2f} s</strong>
+                </div>
+                <input id="tank-timeline" type="range" min="0" max="{len(indices) - 1}"
+                       step="1" value="0" aria-valuetext="{initial["time"]}">
+            </div>
+        </div>
+        """
+        # Give the chart and the readouts the same named frames, including after a seek.
+        frame_payload = json.dumps(readings).replace("<", "\\u003c")
+        script = (f"const frameReadings = {frame_payload};\n"
+                  f"const frameDuration = {frame_ms};\n"
+                  f"const autoplay = {json.dumps(autoplay)};\n" + _PLAYBACK_SCRIPT)
+
+    fig = _tank_figure(times, masses, temperatures, m_in, m_out, indices, heater_power)
+    plot = fig.to_html(full_html=False, auto_play=False, post_script=script,
+                       default_height="100%", config={"responsive": True, "staticPlot": True})
+
+    mass_balance = (
+        metric("Net flow", value=f"{m_in - m_out:+.4f} kg/s")
+        + metric("Gas supplied", "supplied") + metric("Gas discharged", "discharged")
+        + metric("Change in gas mass", "mass_change")
+    )
+    energy_balance = (
+        metric("Heat input", value=f"{heat_rate:.3f} kW")
+        + metric("Enthalpy in", value=f"{power_in:.3f} kW")
+        + metric("Enthalpy out", "power_out") + metric("Net energy rate", "net_power")
+        + metric("Change in internal energy", "energy_change")
+    )
+    heading = "Ready to run" if preview else "Tank playback"
+    subtitle = f"{escape(gas)} · Flow starts on launch" if preview else escape(gas)
+    return f"""{_DISPLAY_STYLE}
+    <article class="tank-display">
+        <header class="tank-head">
+            <div><h2>{heading}</h2><p class="muted">{subtitle}</p></div>
+            {score_panel}
+        </header>
+        <div class="tank-main">
+            <dl class="tank-state" aria-label="Tank readings">{tank_state}</dl>
+            <div class="tank-vessel">
+                <dl class="tank-ports" aria-label="Inlet, outlet, and heater rates">{ports}</dl>
+                <div class="tank-plot" role="img" aria-label="Cutaway of the tank and its pipes">{plot}</div>
+            </div>
+        </div>
+        {playback}
+        <details class="tank-balances">
+            <summary>Mass and energy balances</summary>
+            <div class="balance-columns">
+                <section><h3>Mass balance</h3><dl>{mass_balance}</dl></section>
+                <section><h3>Energy balance</h3><dl>{energy_balance}</dl></section>
+            </div>
+        </details>
+    </article>
+    """
