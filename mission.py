@@ -123,7 +123,8 @@ def evaluate_thermal_mission(time_history, mass_history, energy_history,
         low = TARGET_ENERGY - ENERGY_TOLERANCE
         high = TARGET_ENERGY + ENERGY_TOLERANCE
         failures.insert(0, f"Final internal energy is outside the target band ({low:g}–{high:g} kJ).")
-    score = target_points(energy_error, ENERGY_TOLERANCE)
+    starting_error = abs(energy_history[0] - TARGET_ENERGY) if provisional else None
+    score = target_points(energy_error, ENERGY_TOLERANCE, starting_error=starting_error)
     peak_temperature = max(temperature_history)
     if failures and not (provisional and peak_temperature <= THERMAL_MAX_TEMPERATURE):
         score = 0.0
@@ -132,8 +133,11 @@ def evaluate_thermal_mission(time_history, mass_history, energy_history,
                 elapsed_time=time_history[-1] - time_history[0])
 
 
-def target_points(error, tolerance):
+def target_points(error, tolerance, *, starting_error=None):
     """Give full credit at the target and decrease it as the error grows."""
+    if starting_error is not None and starting_error > tolerance and error > tolerance:
+        # Show progress from the starting state to the edge of the target band.
+        return 60.0 * max(0.0, (starting_error - error) / (starting_error - tolerance))
     return max(0.0, 100.0 - 40.0 * error / tolerance)
 
 
@@ -156,7 +160,8 @@ def evaluate_pressure_scenario(scenario, histories, m_in, t_end, *, provisional=
     if over_budget:
         failures.append("The inlet gas budget was exceeded.")
 
-    points = target_points(error, scenario.tolerance)
+    starting_error = abs(pressures[0] - scenario.target) if provisional else None
+    points = target_points(error, scenario.tolerance, starting_error=starting_error)
     if scenario.gas_budget is not None:
         # Within the pressure band, using less gas earns a higher score.
         remaining_budget = (scenario.gas_budget - supplied) / scenario.gas_budget

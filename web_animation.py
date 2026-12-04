@@ -386,7 +386,7 @@ def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
             remaining = max(0.0, mission_duration - t)
             frame.update(
                 score=f"{score_at_frame(i):.1f} / 100",
-                score_label="Final score" if final else "Provisional score",
+                score_label="Final score" if final else "Live score",
                 score_note=("Passed" if mission_passed else "Failed") if final else f"{remaining:.2f} s left",
                 status=("passed" if mission_passed else "failed") if final else "running",
             )
