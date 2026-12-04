@@ -52,7 +52,7 @@ thermal_challenge = mode == "Internal Energy Target Challenge"
 scenario = mission.PRESSURE_SCENARIOS.get(mode)
 challenge = pressure_challenge or thermal_challenge or scenario is not None
 heat_rate = 0.0
-# Reserve the first results slot so mission instructions stay below the tank after launch.
+# Keep the tank above the mission instructions, even before a run.
 tank_view = st.container()
 
 # Mode selector is outside the form, so switching modes updates controls.
@@ -160,6 +160,34 @@ def evaluate_challenge(histories, m_in, cp, inlet_temperature, duration, *, prov
     return mission.evaluate_pressure_scenario(scenario, histories, m_in, duration,
                                               provisional=provisional)
 
+
+def show_initial_tank():
+    initial_pressure = scenario.initial_pressure if scenario else mission.INITIAL_PRESSURE
+    initial_temperature = mission.INITIAL_TEMPERATURE
+    r, cp, cv = get_gas_properties(gas)
+    times, masses, energies, temperatures, pressures = simulate_tank(
+        initial_pressure, mission.TANK_VOLUME, initial_temperature, r, cp, cv,
+        0.0, 0.0, initial_temperature, mission.TIME_STEP, 0.0,
+    )
+    preview = create_tank_animation(
+        times, masses, temperatures, pressures, 0.0, 0.0, cp, initial_temperature, energies,
+        heater_power=0.0 if thermal_challenge else None,
+        outlet_label="Outlet leak" if mode == "Outlet Leak Recovery" else "Outlet",
+    )
+    preview.frames = ()
+    preview.layout.updatemenus = ()
+    preview.layout.sliders = ()
+    preview.update_layout(height=470, margin=dict(t=18, b=42))
+    preview.add_annotation(
+        xref="paper", yref="paper", x=0.33, y=0.99,
+        xanchor="left", yanchor="top", align="left", showarrow=False,
+        text=f"<b>Ready to run</b><br>{gas} · Default initial state before flow starts",
+        font=dict(color="#8eecce", size=15),
+    )
+    st.plotly_chart(preview, key=f"{mode}_tank_preview", theme=None,
+                    config={"displayModeBar": False})
+
+
 # Calculate a new simulation only when the form is submitted
 if run:
     # Clear the previous result so invalid submissions cannot show stale data
@@ -220,6 +248,8 @@ if error:
     st.error(error)
 
 if result is None:
+    with tank_view:
+        show_initial_tank()
     if not error:
         st.info("Configure your strategy and click Launch Mission." if challenge else
                 "Adjust the simulation parameters and click Run Simulation.")
@@ -327,8 +357,9 @@ else:
                 c.metric("Gas Supplied", f"{m_in * outcome['elapsed_time'] * 1000:.1f} g")
         d.metric("Peak Temperature", f"{outcome['peak_temperature']:.2f} K")
         st.progress(outcome["score"] / 100)
-        st.caption(f"Elapsed time: {outcome['elapsed_time']:.2f} s. "
-                   "Adjust your controls and launch another mission to try again.")
+        st.info(f"**Mission coach**  \n"
+                f"{mission.coach_attempt(result['histories'], outcome, t_end, thermal=thermal_challenge, scenario=scenario)}")
+        st.caption(f"Elapsed time: {outcome['elapsed_time']:.2f} s.")
     else:
         st.divider()
         st.subheader(f"Gas Properties — {gas}")
