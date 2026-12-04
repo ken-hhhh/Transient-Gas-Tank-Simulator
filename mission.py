@@ -1,4 +1,5 @@
-"""Instructional pressure and internal energy challenges for the tank solver."""
+"""Mission targets and scoring for the tank simulator."""
+from dataclasses import dataclass
 import math
 
 TARGET_PRESSURE = 250.0  # kPa absolute
@@ -18,6 +19,38 @@ ENERGY_TOLERANCE = 0.5  # kJ
 THERMAL_MAX_TEMPERATURE = 450.0  # K
 THERMAL_OUTLET_FLOW = 0.002  # kg/s
 MAX_HEAT_RATE = 2.0  # kW
+
+
+@dataclass(frozen=True)
+class PressureScenario:
+    objective: str
+    initial_pressure: float
+    target: float
+    tolerance: float
+    max_temperature: float
+    outlet_flow: float = 0.0
+    gas_budget: float | None = None
+    hold_pressure: bool = False
+
+
+PRESSURE_SCENARIOS = {
+    "Minimum Gas Consumption": PressureScenario(
+        "Reach the pressure target while using as little inlet gas as possible.",
+        100, 180, 4, 420, gas_budget=0.064,
+    ),
+    "Outlet Leak Recovery": PressureScenario(
+        "Recover tank pressure while gas escapes through an outlet leak at a fixed rate.",
+        140, 175, 5, 400, outlet_flow=0.005,
+    ),
+    "Temperature-Limited Fill": PressureScenario(
+        "Fill the tank with the outlet closed and stay at or below the temperature limit throughout.",
+        100, 170, 4, 348,
+    ),
+    "Constant Pressure": PressureScenario(
+        "Keep the pressure inside the target band for the entire run while gas flows out.",
+        180, 180, 3, 400, outlet_flow=0.006, hold_pressure=True,
+    ),
+}
 
 
 def check_mission_constraints(time_history, mass_history, temperature_history,
@@ -42,7 +75,7 @@ def check_mission_constraints(time_history, mass_history, temperature_history,
 
 def evaluate_mission(time_history, mass_history, temperature_history,
                      pressure_history, energy_history, m_in, C_p, T_in,
-                     t_end):
+                     t_end, *, provisional=False):
     """Score one completed attempt; histories use the original solver units."""
     final_pressure = pressure_history[-1]
     peak_temperature = max(temperature_history)
@@ -61,13 +94,16 @@ def evaluate_mission(time_history, mass_history, temperature_history,
     success = not failures
     # Instructional points, not thermodynamic efficiency.
     pressure_score = 60 * max(0.0, 1 - pressure_error / PRESSURE_TOLERANCE)
-    # Compare the gain in stored energy with the enthalpy carried in during filling.
     retention = max(0.0, min(1.0, delta_U / energy_supplied)) if energy_supplied > 0 else 0.0
     energy_score = 25 * retention
     time_score = 15 * max(0.0, min(1.0, (TIME_LIMIT - elapsed) / (TIME_LIMIT - MIN_DURATION)))
-    score = round(pressure_score + energy_score + time_score, 2) if success else 0.0
+    score = pressure_score + energy_score + time_score
+    if provisional:
+        score *= min(1.0, elapsed / MIN_DURATION)
+    if not success and not (provisional and peak_temperature <= MAX_TEMPERATURE):
+        score = 0.0
 
-    return dict(success=success, score=score, failures=failures,
+    return dict(success=success, score=round(score, 2), failures=failures,
                 final_pressure=final_pressure, pressure_error=pressure_error,
                 peak_temperature=peak_temperature, elapsed_time=elapsed,
                 energy_supplied=energy_supplied, delta_U=delta_U,
@@ -76,7 +112,8 @@ def evaluate_mission(time_history, mass_history, temperature_history,
 
 
 def evaluate_thermal_mission(time_history, mass_history, energy_history,
-                             temperature_history, pressure_history, t_end):
+                             temperature_history, pressure_history, t_end, *,
+                             provisional=False):
     failures = check_mission_constraints(
         time_history, mass_history, temperature_history, pressure_history,
         energy_history, t_end, THERMAL_MAX_TEMPERATURE
@@ -86,6 +123,51 @@ def evaluate_thermal_mission(time_history, mass_history, energy_history,
         low = TARGET_ENERGY - ENERGY_TOLERANCE
         high = TARGET_ENERGY + ENERGY_TOLERANCE
         failures.insert(0, f"Final internal energy is outside the target band ({low:g}–{high:g} kJ).")
+    score = target_points(energy_error, ENERGY_TOLERANCE)
+    peak_temperature = max(temperature_history)
+    if failures and not (provisional and peak_temperature <= THERMAL_MAX_TEMPERATURE):
+        score = 0.0
     return dict(success=not failures, failures=failures, energy_error=energy_error,
-                peak_temperature=max(temperature_history),
+                score=round(score, 2), peak_temperature=peak_temperature,
                 elapsed_time=time_history[-1] - time_history[0])
+
+
+def target_points(error, tolerance):
+    """Give full credit at the target and decrease it as the error grows."""
+    return max(0.0, 100.0 - 40.0 * error / tolerance)
+
+
+def evaluate_pressure_scenario(scenario, histories, m_in, t_end, *, provisional=False):
+    times, masses, energies, temperatures, pressures = histories
+    elapsed = times[-1] - times[0]
+    supplied = m_in * elapsed
+    # A pressure hold checks every stored state, including brief excursions.
+    error = abs(pressures[-1] - scenario.target)
+    if scenario.hold_pressure:
+        error = max(abs(pressure - scenario.target) for pressure in pressures)
+    failures = check_mission_constraints(
+        times, masses, temperatures, pressures, energies, t_end, scenario.max_temperature
+    )
+    if error > scenario.tolerance + 1e-8:
+        failures.append("Pressure left the allowed band." if scenario.hold_pressure
+                        else "Final pressure is outside the target band.")
+
+    over_budget = scenario.gas_budget is not None and supplied > scenario.gas_budget + 1e-8
+    if over_budget:
+        failures.append("The inlet gas budget was exceeded.")
+
+    points = target_points(error, scenario.tolerance)
+    if scenario.gas_budget is not None:
+        # Within the pressure band, using less gas earns a higher score.
+        remaining_budget = (scenario.gas_budget - supplied) / scenario.gas_budget
+        gas_points = min(100.0, 60.0 + 100.0 * remaining_budget)
+        points = gas_points * min(1.0, points / 60.0)
+    if scenario.hold_pressure:
+        points *= min(1.0, elapsed / t_end)
+
+    safe_to_score = max(temperatures) <= scenario.max_temperature + 1e-8 and not over_budget
+    score = points if (provisional and safe_to_score) or not failures else 0.0
+    return dict(success=not failures, failures=failures, pressure_error=error,
+                score=round(score, 2), gas_supplied=supplied,
+                gas_discharged=scenario.outlet_flow * elapsed,
+                peak_temperature=max(temperatures), elapsed_time=elapsed)
