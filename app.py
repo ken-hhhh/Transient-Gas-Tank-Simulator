@@ -7,6 +7,7 @@ from gas_properties import get_gas_properties
 from validation import supported_gases
 from visualization import plot_results
 from web_animation import create_tank_display
+from tank_instruments import MissionInstrument
 import mission
 
 st.set_page_config(
@@ -54,6 +55,21 @@ pressure_challenge = mode == "Pressure Target Challenge"
 thermal_challenge = mode == "Internal Energy Target Challenge"
 scenario = mission.PRESSURE_SCENARIOS.get(mode)
 challenge = pressure_challenge or thermal_challenge or scenario is not None
+instrument = None
+if pressure_challenge:
+    instrument = MissionInstrument.target_band("pressure", mission.TARGET_PRESSURE,
+                                                mission.PRESSURE_TOLERANCE)
+elif thermal_challenge:
+    instrument = MissionInstrument.target_band("energy", mission.TARGET_ENERGY,
+                                                mission.ENERGY_TOLERANCE)
+elif scenario:
+    if scenario.gas_budget is not None:
+        instrument = MissionInstrument("gas", upper=scenario.gas_budget * 1000)
+    elif mode == "Temperature-Limited Fill":
+        instrument = MissionInstrument("temperature", upper=scenario.max_temperature)
+    else:
+        instrument = MissionInstrument.target_band("pressure", scenario.target, scenario.tolerance)
+
 heat_rate = 0.0
 # Keep the tank above the mission instructions, even before a run.
 tank_view = st.container()
@@ -176,6 +192,7 @@ def show_initial_tank():
         histories, gas, 0.0, 0.0, cp, initial_temperature,
         preview=True, heater_power=0.0 if thermal_challenge else None,
         outlet_label="Outlet leak" if mode == "Outlet Leak Recovery" else "Outlet",
+        instrument=instrument,
     )
     st.iframe(preview, alt="Initial tank and flow readings")
 
@@ -286,6 +303,7 @@ else:
             outlet_label="Outlet leak" if mode == "Outlet Leak Recovery" else "Outlet",
             autoplay=run,
             run_id=result["id"],
+            instrument=instrument,
         )
         st.iframe(display, alt="Tank animation, readings, and playback controls")
 

@@ -6,6 +6,7 @@ import random
 from html import escape
 
 import plotly.graph_objects as go
+from tank_instruments import INSTRUMENT_STYLE, render_instrument
 
 
 def _draw_heater(fig, active):
@@ -183,8 +184,12 @@ _DISPLAY_STYLE = """
         border-radius: 8px;
         display: grid;
         gap: 10px 12px;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
         padding: 13px;
+    }
+    .tank-state-values {
+        display: grid;
+        gap: 10px 12px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .tank-state dt, .tank-ports dt { font-size: 12px; }
     .tank-state dd {
@@ -259,6 +264,7 @@ function bindTankPlayback() {
     const playButton = panel.querySelector('[data-control="play"]');
     const pauseButton = panel.querySelector('[data-control="pause"]');
     const score = panel.querySelector(".tank-score");
+    const instrument = panel.querySelector(".tank-instrument");
     const frameIndices = new Map(frameReadings.map((reading, index) => [reading.frame, index]));
     const fields = [...panel.querySelectorAll("[data-reading]")];
     let activeFrame = 0;
@@ -273,6 +279,12 @@ function bindTankPlayback() {
             field.textContent = reading[field.dataset.reading];
         }
         if (score) score.dataset.status = reading.status;
+        if (instrument) {
+            instrument.dataset.state = reading.instrument_state;
+            instrument.style.setProperty("--meter-level", reading.instrument_percent + "%");
+            instrument.style.setProperty("--meter-angle", reading.instrument_angle + "deg");
+            instrument.style.setProperty("--meter-fraction", reading.instrument_fraction);
+        }
     }
 
     function setPlaying(playing) {
@@ -329,7 +341,7 @@ if (document.readyState === "loading") {
 def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
                         heater_power=None, outlet_label="Outlet", preview=False,
                         mission_duration=None, score_at_frame=None, mission_passed=None,
-                        autoplay=False, run_id=None):
+                        autoplay=False, run_id=None, instrument=None):
     """Build a tank view whose readings and playback controls can reflow independently."""
     times, masses, energies, temperatures, pressures = histories
     final_index = len(times) - 1
@@ -340,9 +352,18 @@ def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
     has_score = score_at_frame is not None and mission_duration is not None
     heat_rate = 0.0 if heater_power is None else heater_power
     power_in = m_in * cp * inlet_temperature
+    instrument_markup = ""
+    instrument_readings = []
+    if instrument:
+        states = {"pressure": pressures, "temperature": temperatures, "energy": energies}
+        if instrument.kind == "gas":
+            readings_for_meter = [m_in * (times[i] - times[0]) * 1000 for i in indices]
+        else:
+            readings_for_meter = [states[instrument.kind][i] for i in indices]
+        instrument_markup, instrument_readings = render_instrument(instrument, readings_for_meter)
 
     readings = []
-    for i in indices:
+    for frame_number, i in enumerate(indices):
         t = times[i] - times[0]
         power_out = m_out * cp * temperatures[i]
         frame = dict(
@@ -358,6 +379,8 @@ def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
             net_power=f"{heat_rate + power_in - power_out:+.3f} kW",
             energy_change=f"{energies[i] - energies[0]:+.3f} kJ",
         )
+        if instrument_readings:
+            frame.update(instrument_readings[frame_number])
         if has_score:
             final = i == final_index
             remaining = max(0.0, mission_duration - t)
@@ -444,14 +467,17 @@ def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
     )
     heading = "Ready to run" if preview else "Tank playback"
     subtitle = f"{escape(gas)} · Flow starts on launch" if preview else escape(gas)
-    return f"""{_DISPLAY_STYLE}
+    return f"""{_DISPLAY_STYLE}{INSTRUMENT_STYLE if instrument else ""}
     <article class="tank-display">
         <header class="tank-head">
             <div><h2>{heading}</h2><p class="muted">{subtitle}</p></div>
             {score_panel}
         </header>
         <div class="tank-main">
-            <dl class="tank-state" aria-label="Tank readings">{tank_state}</dl>
+            <div class="tank-state">
+                <dl class="tank-state-values" aria-label="Tank readings">{tank_state}</dl>
+                {instrument_markup}
+            </div>
             <div class="tank-vessel">
                 <dl class="tank-ports" aria-label="Inlet, outlet, and heater rates">{ports}</dl>
                 <div class="tank-plot" role="img" aria-label="{diagram_label}">{plot}</div>
