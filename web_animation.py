@@ -8,6 +8,39 @@ from html import escape
 import plotly.graph_objects as go
 
 
+def _draw_heater(fig, active):
+    # The heater is mounted against the outside of the tank, between the feet.
+    rim = "#bd7c38" if active else "#657e90"
+    element = "#ffbc60" if active else "#7793a5"
+    fig.add_shape(
+        name="Heater housing",
+        type="path",
+        path="M 4.40,1.25 L 7.60,1.25 L 7.60,0.72 L 7.38,0.53 "
+             "L 4.62,0.53 L 4.40,0.72 Z",
+        fillcolor="#442b1b" if active else "#152938",
+        line=dict(color=rim, width=2),
+    )
+    fig.add_shape(
+        name="Heating element",
+        type="path",
+        path="M 4.71,0.89 L 4.98,0.89 L 5.17,1.01 L 5.36,0.77 L 5.55,1.01 "
+             "L 5.74,0.77 L 5.93,1.01 L 6.12,0.77 L 6.31,1.01 L 6.50,0.77 "
+             "L 6.69,1.01 L 6.88,0.89 L 7.29,0.89",
+        line=dict(color=element, width=2),
+    )
+
+
+def _heat_flow(time, power):
+    x, y = [], []
+    for column, center in enumerate((5.10, 6.00, 6.90)):
+        rise = (time * (0.65 + 0.28 * power) + column * 0.26) % 1
+        height = 1.38 + 0.93 * rise
+        x.extend((center - 0.16, center, center + 0.16, None))
+        y.extend((height, height + 0.15, height, None))
+    return go.Scatter(name="Heat into the tank", x=x, y=y, mode="lines", hoverinfo="skip",
+                      line=dict(color="#ffbc60", width=2))
+
+
 def _tank_figure(time_history, mass_history, temperature_history, m_in, m_out,
                  indices, heater_power):
     max_mass = max(mass_history)
@@ -55,9 +88,8 @@ def _tank_figure(time_history, mass_history, temperature_history, m_in, m_out,
             fig.add_annotation(x=x, y=3, text="<b>X</b>", showarrow=False,
                                font=dict(color="#fda4af", size=17))
 
-    if heater_power:
-        fig.add_annotation(x=6, y=1.3, ax=6, ay=0.45, axref="x", ayref="y",
-                           showarrow=True, arrowhead=3, arrowcolor="#fbbf24")
+    if heater_power is not None:
+        _draw_heater(fig, active=heater_power > 0)
 
     def pipe_trace(rate, left, right, color, time):
         # Both streams move left to right. The left pipe enters the vessel and the right exits.
@@ -88,8 +120,11 @@ def _tank_figure(time_history, mass_history, temperature_history, m_in, m_out,
             x=x, y=y, mode="markers", hoverinfo="skip",
             marker=dict(size=3.8, opacity=0.67, color=f"rgb{rgb}"),
         )
-        return [gas, pipe_trace(m_in, 0.48, 2.68, "#69e5ee", t),
-                pipe_trace(m_out, 9.32, 11.52, "#ffb16b", t)]
+        layers = [gas, pipe_trace(m_in, 0.48, 2.68, "#69e5ee", t),
+                  pipe_trace(m_out, 9.32, 11.52, "#ffb16b", t)]
+        if heater_power:
+            layers.append(_heat_flow(t, heater_power))
+        return layers
 
     fig.add_traces(traces(0))
     fig.update_layout(
@@ -101,7 +136,8 @@ def _tank_figure(time_history, mass_history, temperature_history, m_in, m_out,
                    scaleanchor="x", constrain="domain"),
     )
     if len(indices) > 1:
-        fig.frames = [go.Frame(name=str(i), data=traces(i), traces=[0, 1, 2]) for i in indices]
+        trace_indices = list(range(len(fig.data)))
+        fig.frames = [go.Frame(name=str(i), data=traces(i), traces=trace_indices) for i in indices]
     return fig
 
 
@@ -166,7 +202,8 @@ _DISPLAY_STYLE = """
     .tank-ports dd { font-weight: 650; overflow-wrap: anywhere; }
     .tank-ports .inlet dd { color: #69e5ee; }
     .tank-ports .outlet dd { color: #ffb16b; }
-    .tank-ports .heater dd { color: #fbbf24; }
+    .tank-ports .heater dd { color: #adc3d1; }
+    .tank-ports .heater-active dd { color: #ffbc60; }
     .tank-plot { height: clamp(130px, 24vw, 180px); }
     .tank-playback {
         align-items: center;
@@ -347,8 +384,11 @@ def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
     )
     ports = metric("Inlet", value=f"{m_in:.4f} kg/s", css_class="inlet")
     ports += metric(outlet_label, value=f"{m_out:.4f} kg/s", css_class="outlet")
+    diagram_label = "Cutaway of the tank and its pipes"
     if heater_power is not None:
-        ports += metric("Heater", value=f"{heat_rate:.2f} kW", css_class="heater")
+        heater_class = "heater heater-active" if heat_rate > 0 else "heater"
+        ports += metric("Heater", value=f"{heat_rate:.2f} kW", css_class=heater_class)
+        diagram_label = "Cutaway of the tank, its pipes, and the external heater"
 
     score_panel = ""
     if has_score:
@@ -414,7 +454,7 @@ def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
             <dl class="tank-state" aria-label="Tank readings">{tank_state}</dl>
             <div class="tank-vessel">
                 <dl class="tank-ports" aria-label="Inlet, outlet, and heater rates">{ports}</dl>
-                <div class="tank-plot" role="img" aria-label="Cutaway of the tank and its pipes">{plot}</div>
+                <div class="tank-plot" role="img" aria-label="{diagram_label}">{plot}</div>
             </div>
         </div>
         {playback}
