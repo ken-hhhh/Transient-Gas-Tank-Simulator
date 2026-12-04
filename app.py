@@ -14,8 +14,21 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("Transient Gas Tank Simulator")
-st.caption("AME 310 | Thermodynamics")
+st.html("""
+<style>
+    [data-testid="stMain"] { overflow-anchor: none; }
+    [data-testid="stMain"] .block-container { padding-top: 3.75rem; }
+    #simulator-title {
+        font-size: clamp(1.55rem, 3.2vw, 2.1rem);
+        line-height: 1.15;
+        margin: 0 0 0.25rem;
+        padding: 0;
+    }
+    #simulator-course { font-size: 0.875rem; opacity: 0.7; margin: 0; }
+</style>
+<h1 id="simulator-title">Transient Gas Tank Simulator</h1>
+<p id="simulator-course">AME 310 | Thermodynamics</p>
+""")
 
 # Keep a separate attempt for each operating mode.
 for key, default in {
@@ -39,7 +52,9 @@ thermal_challenge = mode == "Internal Energy Target Challenge"
 scenario = mission.PRESSURE_SCENARIOS.get(mode)
 challenge = pressure_challenge or thermal_challenge or scenario is not None
 heat_rate = 0.0
-st.divider()
+# Reserve the first results slot so mission instructions stay below the tank after launch.
+tank_view = st.container()
+
 # Mode selector is outside the form, so switching modes updates controls.
 with st.sidebar.form(f"{mode}_parameters"):
     st.header("Mission Controls" if challenge else "Simulation Parameters")
@@ -240,9 +255,6 @@ else:
                                   provisional=True)["score"]
 
     def show_tank_animation():
-        st.subheader("Tank Animation")
-        st.caption(f"Simulation #{result['id']} | Gas: {gas} | "
-                   f"Inlet: {m_in:.4f} kg/s | Outlet: {m_out:.4f} kg/s")
         tank_fig = create_tank_animation(
             time_history, mass_history, temperature_history,
             pressure_history, m_in, m_out, C_p, T_in, energy_history,
@@ -252,20 +264,29 @@ else:
             mission_passed=outcome["success"] if challenge else None,
             outlet_label="Outlet leak" if mode == "Outlet Leak Recovery" else "Outlet",
         )
-        st.plotly_chart(
-            tank_fig,
-            key=f"tank_{result['id']}",
-            theme=None
-        )
+        tank_fig.update_layout(height=470, margin=dict(t=18, b=72))
         if challenge:
-            st.caption("Select Play or drag the time slider to see mission time and score. "
-                       "The dots illustrate relative gas density and flow.")
+            # Use the same frame timing for automatic playback and the Play button.
+            playback_options = tank_fig.layout.updatemenus[0].buttons[0].args[1]
+            animation_html = tank_fig.to_html(
+                full_html=False,
+                auto_play=run and len(tank_fig.frames) > 1,
+                animation_opts=playback_options,
+                config={"responsive": True, "displaylogo": False},
+                div_id=f"mission_tank_{result['id']}",
+            )
+            st.iframe(
+                '<style>body { margin: 0; }</style>' + animation_html,
+                height=tank_fig.layout.height,
+                alt="Tank animation with inlet and outlet flow, mission time, and score",
+            )
+            st.caption("Pause playback or drag the time slider to inspect mission time and score.")
         else:
+            st.plotly_chart(tank_fig, key=f"tank_{result['id']}", theme=None)
             st.caption("The dots illustrate relative gas density and flow.")
 
-    if challenge:
+    with tank_view:
         show_tank_animation()
-        st.divider()
 
     st.subheader("Final Thermodynamic Properties")
     st.caption(
@@ -317,8 +338,6 @@ else:
         g3.metric("Specific Heat (Cv)", f"{C_v:.4f} kJ/kg·K")
         g4.metric("Heat Capacity Ratio", f"{C_p / C_v:.4f}")
         st.divider()
-
-        show_tank_animation()
 
         st.divider()
         st.subheader("Simulation Results")
