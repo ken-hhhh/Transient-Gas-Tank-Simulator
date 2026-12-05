@@ -1,7 +1,8 @@
 from matplotlib.figure import Figure
 
-def plot_results(time_history, mass_history, energy_history, temperature_history, pressure_history):
-    fig = Figure(figsize=(8, 6))
+def plot_results(time_history, mass_history, energy_history, temperature_history, pressure_history,
+                 *, figure=None):
+    fig = Figure(figsize=(8, 6)) if figure is None else figure
 
     # 1. Mass
     ax1 = fig.add_subplot(2, 2, 1)
