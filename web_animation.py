@@ -142,7 +142,7 @@ def _tank_figure(time_history, mass_history, temperature_history, m_in, m_out,
     return fig
 
 
-_DISPLAY_STYLE = """
+TANK_DISPLAY_STYLE = """
 <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
@@ -338,6 +338,37 @@ if (document.readyState === "loading") {
 """
 
 
+def playback_controls(readings, elapsed, autoplay, *, time_unit="s", playback_seconds=None):
+    """Build a timeline for the figure and readouts tied to its frames."""
+    if len(readings) <= 1:
+        return "", None
+    initial = readings[0]
+    duration = elapsed if playback_seconds is None else playback_seconds
+    frame_ms = max(35, min(200, round(1000 * duration / (len(readings) - 1))))
+    playback = f"""
+    <div class="tank-playback">
+        <div class="tank-buttons">
+            <button type="button" data-control="play">Play</button>
+            <button type="button" data-control="pause" disabled>Pause</button>
+        </div>
+        <div>
+            <div class="tank-time">
+                <label for="tank-timeline">Simulation time</label>
+                <strong><span data-reading="time">{initial["time"]}</span> / {elapsed:.2f} {time_unit}</strong>
+            </div>
+            <input id="tank-timeline" type="range" min="0" max="{len(readings) - 1}"
+                   step="1" value="0" aria-valuetext="{initial["time"]}">
+        </div>
+    </div>
+    """
+    # Give the chart and the readouts the same named frames, including after a seek.
+    frame_payload = json.dumps(readings).replace("<", "\\u003c")
+    script = (f"const frameReadings = {frame_payload};\n"
+              f"const frameDuration = {frame_ms};\n"
+              f"const autoplay = {json.dumps(autoplay)};\n" + _PLAYBACK_SCRIPT)
+    return playback, script
+
+
 def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
                         heater_power=None, outlet_label="Outlet", preview=False,
                         mission_duration=None, score_at_frame=None, mission_passed=None,
@@ -348,7 +379,6 @@ def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
     stride = max(1, math.ceil(final_index / 90))
     indices = list(range(0, final_index, stride)) + [final_index]
     elapsed = times[-1] - times[0]
-    frame_ms = max(35, min(200, round(1000 * elapsed / max(1, len(indices) - 1))))
     has_score = score_at_frame is not None and mission_duration is not None
     heat_rate = 0.0 if heater_power is None else heater_power
     power_in = m_in * cp * inlet_temperature
@@ -422,30 +452,7 @@ def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
             f'<span class="muted" data-reading="score_note">{initial["score_note"]}</span></div>'
         )
 
-    playback = ""
-    script = None
-    if len(indices) > 1:
-        playback = f"""
-        <div class="tank-playback">
-            <div class="tank-buttons">
-                <button type="button" data-control="play">Play</button>
-                <button type="button" data-control="pause" disabled>Pause</button>
-            </div>
-            <div>
-                <div class="tank-time">
-                    <label for="tank-timeline">Simulation time</label>
-                    <strong><span data-reading="time">{initial["time"]}</span> / {elapsed:.2f} s</strong>
-                </div>
-                <input id="tank-timeline" type="range" min="0" max="{len(indices) - 1}"
-                       step="1" value="0" aria-valuetext="{initial["time"]}">
-            </div>
-        </div>
-        """
-        # Give the chart and the readouts the same named frames, including after a seek.
-        frame_payload = json.dumps(readings).replace("<", "\\u003c")
-        script = (f"const frameReadings = {frame_payload};\n"
-                  f"const frameDuration = {frame_ms};\n"
-                  f"const autoplay = {json.dumps(autoplay)};\n" + _PLAYBACK_SCRIPT)
+    playback, script = playback_controls(readings, elapsed, autoplay)
 
     fig = _tank_figure(times, masses, temperatures, m_in, m_out, indices, heater_power)
     # A new submission gets a fresh chart, even when the inputs are identical.
@@ -467,7 +474,7 @@ def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
     )
     heading = "Ready to run" if preview else "Tank playback"
     subtitle = f"{escape(gas)} · Flow starts on launch" if preview else escape(gas)
-    return f"""{_DISPLAY_STYLE}{INSTRUMENT_STYLE if instrument else ""}
+    return f"""{TANK_DISPLAY_STYLE}{INSTRUMENT_STYLE if instrument else ""}
     <article class="tank-display">
         <header class="tank-head">
             <div><h2>{heading}</h2><p class="muted">{subtitle}</p></div>
