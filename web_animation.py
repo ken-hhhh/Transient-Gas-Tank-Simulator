@@ -256,6 +256,30 @@ TANK_DISPLAY_STYLE = """
 """
 
 
+_IFRAME_SIZE_SCRIPT = """
+<script>
+(() => {
+    const panel = document.querySelector(".tank-display");
+    if (!panel || window.parent === window || window.origin === "null") return;
+
+    function reportPanelSize() {
+        const bounds = panel.getBoundingClientRect();
+        window.parent.postMessage({
+            type: "streamlit:iframe:setSize",
+            width: Math.ceil(bounds.width),
+            height: Math.ceil(bounds.height),
+        }, window.origin);
+    }
+
+    // Streamlit's iframe measures the full document, which can keep the old
+    // height when the balances close. Measure just the tank panel instead.
+    const observer = new ResizeObserver(() => requestAnimationFrame(reportPanelSize));
+    observer.observe(panel);
+})();
+</script>
+"""
+
+
 _PLAYBACK_SCRIPT = """
 function bindTankPlayback() {
     const graph = document.getElementById("{plot_id}");
@@ -501,4 +525,5 @@ def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
             </div>
         </details>
     </article>
+    {_IFRAME_SIZE_SCRIPT}
     """
