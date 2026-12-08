@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 
 from solver import simulate_tank
 from gas_properties import get_gas_properties
-from cng_tank import show_cng_tank
+from cng_fill import show_cng_fill_challenge
 from validation import supported_gases
 from visualization import plot_results
 from web_animation import create_tank_display
@@ -45,15 +45,16 @@ for key, default in {
         st.session_state[key] = default
 
 # Keep the mode selector visible above the simulation results.
+modes = ["Free Play", "Pressure Target Challenge", "Internal Energy Target Challenge",
+         *mission.PRESSURE_SCENARIOS, "CNG Filling Challenge"]
+initial_mode = "CNG Filling Challenge" if st.query_params.get("view") == "cng-fill" else "Free Play"
 mode = st.radio(
-    "Operating Mode",
-    ["Free Play", "Pressure Target Challenge", "Internal Energy Target Challenge",
-     *mission.PRESSURE_SCENARIOS, "Compressed Natural Gas CFD"],
+    "Operating Mode", modes, index=modes.index(initial_mode),
     horizontal=True,
     key="operating_mode"
 )
-if mode == "Compressed Natural Gas CFD":
-    show_cng_tank()
+if mode == "CNG Filling Challenge":
+    show_cng_fill_challenge()
     st.stop()
 
 pressure_challenge = mode == "Pressure Target Challenge"

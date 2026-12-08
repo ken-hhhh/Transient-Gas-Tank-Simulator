@@ -1,0 +1,313 @@
+<style>
+    html, body { overflow: hidden; }
+    .cng-cutaway { position: relative; background: #06090e; border-radius: 10px; }
+    .cng-cutaway canvas {
+        display: block;
+        width: 100%;
+        aspect-ratio: 2.45;
+        box-sizing: border-box;
+        border-radius: inherit;
+    }
+    .cng-field-scale {
+        width: 132px; position: absolute; bottom: 8px; right: 13px;
+        color: #bacddd; font: 10px system-ui, sans-serif;
+        text-shadow: 0 1px 3px black;
+    }
+    .cng-field-scale strong { display: block; text-align: right; font-weight: 550; }
+    .cng-field-scale i {
+        display: block; height: 5px; margin: 3px 0;
+        border-radius: 4px;
+        background: linear-gradient(90deg, #102542, #22558d, #259acc, #31d6cd, #f0d35d, #ff6b2d);
+    }
+    .cng-field-scale span { display: flex; justify-content: space-between; }
+</style>
+<div class="cng-cutaway">
+    <canvas role="img" aria-label="CNG tank cutaway with the modeled jet and return flow"></canvas>
+    <div class="cng-field-scale" aria-label="Modeled gas speed in meters per second">
+        <strong>Modeled speed (m/s)</strong><i></i><span><b>0</b><b>1</b><b>3</b><b>10</b><b>30</b><b>120</b></span>
+    </div>
+</div>
+<script>
+const scene = __CNG_SCENE__;
+const canvas = document.currentScript.previousElementSibling.querySelector("canvas");
+const panel = canvas.closest(".tank-display");
+let reading = scene.initial;
+let playing = false;
+let animation = 0;
+let last = 0;
+
+const ctx = canvas.getContext("2d");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sections = scene.sections;
+const cutX = -222, cutY = -3, cutLength = 447, cutRadius = 66;
+const fieldLayer = document.createElement("canvas");
+fieldLayer.width = 447;
+fieldLayer.height = 132;
+const fieldContext = fieldLayer.getContext("2d");
+let paintedSpeed = -1;
+
+let seed = 119;
+function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+}
+
+function stationAt(x) {
+    return Math.min(sections.length - 1, Math.max(0, Math.floor(x * sections.length)));
+}
+
+const gas = Array.from({length: 3100}, () => ({
+    x: cutX + cutLength * random(), y: cutY + cutRadius * (2 * random() - 1),
+    size: 0.35 + random() * 0.75,
+}));
+const tracers = Array.from({length: 185}, () => {
+    const x = 0.012 + 0.976 * random();
+    return {x, y: sections[stationAt(x)][0] * (2 * random() - 1) * 0.93,
+            inletTracer: random() < 0.43};
+});
+
+function cavity() {
+    ctx.beginPath();
+    ctx.moveTo(cutX, cutY);
+    for (let j = 0; j < sections.length; j++) {
+        ctx.lineTo(cutX + (j + 0.5) * cutLength / sections.length,
+                   cutY - cutRadius * sections[j][0]);
+    }
+    ctx.lineTo(cutX + cutLength, cutY);
+    for (let j = sections.length - 1; j >= 0; j--) {
+        ctx.lineTo(cutX + (j + 0.5) * cutLength / sections.length,
+                   cutY + cutRadius * sections[j][0]);
+    }
+    ctx.closePath();
+}
+
+function shape(x, y, width, height, radius) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, radius);
+}
+
+function verticalGradient(top, bottom, stops) {
+    const gradient = ctx.createLinearGradient(0, top, 0, bottom);
+    for (const [offset, color] of stops) gradient.addColorStop(offset, color);
+    return gradient;
+}
+
+function drawPort() {
+    const neck = verticalGradient(-16, 16, [
+        [0, "#c4cbd3"], [0.22, "#64788c"], [0.5, "#161e28"], [0.82, "#516779"], [1, "#94a7b7"],
+    ]);
+    shape(-261, -15, 55, 30, 9);
+    ctx.fillStyle = neck;
+    ctx.fill();
+    shape(-263, -14, 12, 28, 6);
+    ctx.strokeStyle = "#93a9b9";
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+}
+
+function drawShell() {
+    ctx.shadowColor = "#000000";
+    ctx.shadowBlur = 23;
+    ctx.shadowOffsetY = 11;
+    shape(-238, -83, 476, 166, 83);
+    ctx.fillStyle = verticalGradient(-83, 83, [
+        [0, "#d5dde7"], [0.025, "#8193aa"], [0.19, "#3a4b5d"], [0.45, "#111a23"],
+        [0.68, "#141b25"], [0.88, "#748597"], [1, "#c4cbd4"],
+    ]);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = "#7c8d9c";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    cavity();
+    ctx.fillStyle = verticalGradient(-69, 63, [
+        [0, "#080c14"], [0.48, "#101c2b"], [0.75, "#0d1824"], [1, "#000308"],
+    ]);
+    ctx.fill();
+    ctx.strokeStyle = "#4b6277";
+    ctx.stroke();
+}
+
+const speedStops = [0, 1, 3, 10, 30, 120];
+const speedColors = [
+    [16, 37, 66], [34, 85, 141], [37, 154, 204], [49, 214, 205], [240, 211, 93], [255, 107, 45],
+];
+
+function speedColor(value) {
+    const speed = Math.min(speedStops[speedStops.length - 1], value);
+    let i = 0;
+    while (i < speedStops.length - 2 && speed > speedStops[i + 1]) i++;
+    const weight = (speed - speedStops[i]) / (speedStops[i + 1] - speedStops[i]);
+    const rgb = speedColors[i].map((v, c) => Math.round(v + (speedColors[i + 1][c] - v) * weight));
+    const alpha = Math.min(0.95, 0.38 + 0.21 * Math.log1p(speed)) * Math.min(1, speed * 2.2);
+    return "rgba(" + rgb.join(",") + "," + alpha + ")";
+}
+
+function paintVelocityLayer(speed) {
+    if (paintedSpeed === speed) return;
+    paintedSpeed = speed;
+    fieldContext.clearRect(0, 0, fieldLayer.width, fieldLayer.height);
+    if (!speed) return;
+    const dx = cutLength / sections.length;
+    for (let i = 0; i < sections.length; i++) {
+        const [r, axial, radial] = sections[i];
+        const height = cutRadius * r;
+        const ink = fieldContext.createLinearGradient(0, cutRadius - height, 0, cutRadius + height);
+        for (let j = axial.length - 1; j > 0; j--) {
+            ink.addColorStop(0.5 - 0.5 * j / (axial.length - 1),
+                             speedColor(Math.hypot(axial[j], radial[j]) * speed));
+        }
+        for (let j = 0; j < axial.length; j++) {
+            ink.addColorStop(0.5 + 0.5 * j / (axial.length - 1),
+                             speedColor(Math.hypot(axial[j], radial[j]) * speed));
+        }
+        fieldContext.fillStyle = ink;
+        fieldContext.fillRect(i * dx, cutRadius - height, dx + 0.65, 2 * height);
+    }
+}
+
+function velocityAt(x, y) {
+    const [radius, axial, radial] = sections[stationAt(x)];
+    const relativeRadius = Math.min(1, Math.abs(y) / radius);
+    const position = relativeRadius * (axial.length - 1);
+    const low = Math.min(axial.length - 2, Math.floor(position));
+    const p = position - low;
+    return [axial[low] + p * (axial[low + 1] - axial[low]),
+            Math.sign(y) * (radial[low] + p * (radial[low + 1] - radial[low]))];
+}
+
+function moveTracers(dt) {
+    // Motion is slowed to make the directions readable over the fill playback.
+    const travel = dt * reading.inlet_speed * 0.021;
+    if (!travel) return;
+    for (const dot of tracers) {
+        const [axial, radial] = velocityAt(dot.x, dot.y);
+        dot.x += travel * axial / scene.length;
+        dot.y += travel * radial / scene.radius;
+        const limit = sections[stationAt(dot.x)][0];
+        if (dot.x <= 0 || dot.x >= 1 || Math.abs(dot.y) > limit * 0.995) {
+            if (dot.inletTracer) {
+                dot.x = 0.012;
+                dot.y = (2 * random() - 1) * scene.inletRadius / scene.radius;
+            } else {
+                dot.x = 0.025 + 0.95 * random();
+                dot.y = sections[stationAt(dot.x)][0] * (2 * random() - 1) * 0.86;
+            }
+        }
+    }
+}
+
+function drawParticles() {
+    const density = reading.density;
+    for (let layer = 0; layer < 3; layer++) {
+        ctx.beginPath();
+        const count = Math.round(200 + density * 2750);
+        for (let i = layer; i < count; i += 3) {
+            const dot = gas[i];
+            ctx.moveTo(dot.x + dot.size, dot.y);
+            ctx.arc(dot.x, dot.y, dot.size, 0, Math.PI * 2);
+        }
+        ctx.fillStyle = scene.particles[layer];
+        ctx.globalAlpha = 0.45;
+        ctx.fill();
+    }
+    if (!reading.inlet_speed) return;
+    ctx.beginPath();
+    for (const dot of tracers) {
+        const x = cutX + dot.x * cutLength;
+        const y = cutY + dot.y * cutRadius;
+        const [axial, radial] = velocityAt(dot.x, dot.y);
+        ctx.moveTo(x - 11 * axial, y - 11 * radial);
+        ctx.lineTo(x, y);
+    }
+    ctx.globalAlpha = 0.73;
+    ctx.strokeStyle = "#b7deff";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+}
+
+function drawReturnArrows() {
+    if (!reading.inlet_speed) return;
+    ctx.globalAlpha = 0.66;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "#bbd5ff";
+    for (const targetX of [0.22, 0.36, 0.50, 0.64, 0.77, 0.88]) {
+        const radius = sections[stationAt(targetX)][0];
+        for (const sign of [-1, 1]) {
+            const targetY = sign * 0.72 * radius;
+            const [axial, radial] = velocityAt(targetX, targetY);
+            if (Math.hypot(axial, radial) * reading.inlet_speed < 0.12) continue;
+            const angle = Math.atan2(radial / scene.radius * cutRadius,
+                                     axial / scene.length * cutLength);
+            const x = cutX + targetX * cutLength;
+            const y = cutY + targetY * cutRadius;
+            ctx.beginPath();
+            ctx.moveTo(x - 6 * Math.cos(angle), y - 6 * Math.sin(angle));
+            ctx.lineTo(x + 6 * Math.cos(angle), y + 6 * Math.sin(angle));
+            for (const edge of [-0.58, 0.58]) {
+                ctx.moveTo(x + 6 * Math.cos(angle), y + 6 * Math.sin(angle));
+                ctx.lineTo(x + 6 * Math.cos(angle) - 4.5 * Math.cos(angle + edge),
+                           y + 6 * Math.sin(angle) - 4.5 * Math.sin(angle + edge));
+            }
+            ctx.stroke();
+        }
+    }
+}
+
+function draw() {
+    ctx.setTransform(canvas.width / 720, 0, 0, canvas.height / 288, 0, 0);
+    ctx.clearRect(0, 0, 720, 288);
+    const glow = ctx.createRadialGradient(381, 139, 25, 381, 139, 360);
+    glow.addColorStop(0, scene.halo);
+    glow.addColorStop(1, "#020407");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 720, 288);
+    ctx.save();
+    ctx.translate(363, 143);
+    ctx.rotate(-0.23);
+    ctx.scale(0.86, 1.17);
+    drawPort();
+    drawShell();
+    cavity();
+    ctx.clip();
+    paintVelocityLayer(reading.inlet_speed);
+    ctx.drawImage(fieldLayer, cutX, cutY - cutRadius);
+    drawParticles();
+    drawReturnArrows();
+    ctx.restore();
+}
+
+function render(now) {
+    animation = 0;
+    if (last && playing && !reduceMotion) moveTracers(Math.min(0.05, (now - last) / 1000));
+    last = now;
+    draw();
+    if (playing && !reduceMotion) animation = requestAnimationFrame(render);
+}
+
+function updateReadings(next) {
+    reading = next;
+    for (const meter of panel.querySelectorAll("[data-cng-meter]")) {
+        meter.style.setProperty("--reading", reading[meter.dataset.cngMeter] * 100 + "%");
+    }
+    if (!animation) animation = requestAnimationFrame(render);
+}
+
+panel.addEventListener("tank-frame-change", event => updateReadings(event.detail));
+panel.addEventListener("tank-play-state", event => {
+    playing = event.detail;
+    last = 0;
+    if (!animation) animation = requestAnimationFrame(render);
+});
+
+new ResizeObserver(() => {
+    const rect = canvas.getBoundingClientRect();
+    const resolution = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.max(1, Math.round(rect.width * resolution));
+    canvas.height = Math.max(1, Math.round(rect.height * resolution));
+    draw();
+}).observe(canvas);
+updateReadings(reading);
+</script>

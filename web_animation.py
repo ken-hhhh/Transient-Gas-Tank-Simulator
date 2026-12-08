@@ -279,6 +279,7 @@ function bindTankPlayback() {
             field.textContent = reading[field.dataset.reading];
         }
         if (score) score.dataset.status = reading.status;
+        panel.dispatchEvent(new CustomEvent("tank-frame-change", {detail: reading}));
         if (instrument) {
             instrument.dataset.state = reading.instrument_state;
             instrument.style.setProperty("--meter-level", reading.instrument_percent + "%");
@@ -289,6 +290,7 @@ function bindTankPlayback() {
 
     function setPlaying(playing) {
         playButton.disabled = playing;
+        panel.dispatchEvent(new CustomEvent("tank-play-state", {detail: playing}));
         pauseButton.disabled = !playing;
         playButton.textContent = !playing && activeFrame === frameReadings.length - 1 ? "Replay" : "Play";
     }
