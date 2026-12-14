@@ -1,7 +1,9 @@
 """Conservation, critical pressure and real-gas checks for Device Lab."""
 
 import unittest
+from dataclasses import replace
 
+from device_view import render_device
 from gas_properties import get_gas_properties
 from steady_flow import DEVICES, Inlet, solve_device
 from validation import supported_gases
@@ -27,6 +29,20 @@ class DeviceVerification(unittest.TestCase):
         self.assertGreater(ideal.shaft_power, 0)
         self.assertAlmostEqual(actual.shaft_power, 0.8 * ideal.shaft_power)
         self.assertGreater(actual.outlet_temperature, ideal.outlet_temperature)
+
+    def test_turbine_mass_flow_and_operating_time(self):
+        base = solve_device("Turbine", self.inlet)
+        inlet = replace(self.inlet, mass_flow=2 * self.inlet.mass_flow)
+        doubled = solve_device("Turbine", inlet)
+        self.assertAlmostEqual(doubled.shaft_power, 2 * base.shaft_power)
+        self.assertAlmostEqual(doubled.delta_h, base.delta_h)
+        self.assertAlmostEqual(doubled.outlet_temperature, base.outlet_temperature)
+        for seconds in (10, 20):
+            view = render_device("Turbine", inlet, doubled, {}, operating_time=seconds)
+            self.assertIn(f"Shaft power</dt><dd>{doubled.shaft_power:.2f} <small>kW", view)
+            self.assertIn(f"Total shaft work in {seconds} s</dt><dd>"
+                          f"{doubled.shaft_power * seconds:.2f} <small>kJ", view)
+            self.assertIn(f"Shaft work per kg</dt><dd>{-base.delta_h:.2f} <small>kJ/kg", view)
 
     def test_converging_nozzle_uses_static_inlet_and_sonic_limit(self):
         above = solve_device("Nozzle", self.inlet, pressure_ratio=0.8)

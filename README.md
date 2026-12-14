@@ -43,6 +43,12 @@ The nozzle and diffuser size the passage for the specified mass flow. Valve and
 rotor motion are illustrative. Run `python -m unittest verification_devices`
 to check the energy balances, sonic limit, and property calculations.
 
+In **Turbine**, try increasing the mass flow from 0.100 to 0.200 kg/s with
+the other settings at their defaults. Shaft power doubles from 5.37 to 10.74 kW.
+Over 10 s, total shaft work doubles from 53.70 to 107.40 kJ. Each kilogram
+still delivers 53.70 kJ. Changing **Operating time** alone changes total work
+while power stays constant.
+
 ## CNG Filling Challenge
 
 In **Mission Mode**, select **CNG Filling Challenge**. Set the inlet

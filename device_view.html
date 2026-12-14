@@ -27,11 +27,11 @@ small{font-weight:400;letter-spacing:0}
 figure{flex:1;min-width:0}
 svg{width:100%;display:block}
 figcaption{flex-wrap:wrap;justify-content:center;text-align:center;gap:7px;margin-top:5px}
-.outcome{border-block:1px solid #334e5c;background:#132d38;justify-content:flex-start;gap:24px}
+.outcome{border-block:1px solid #334e5c;background:#132d38;justify-content:flex-start;gap:12px 24px;flex-wrap:wrap}
 .outcome dl{min-width:clamp(142px,23%,228px)}
 .outcome dt{color:#bef3e6}
 .outcome dd{font-size:clamp(23px,3vw,32px);color:#82ecce;white-space:nowrap}
-.outcome p{max-width:76ch;color:#daeaef}
+.outcome p{flex:1 1 32ch;max-width:76ch;color:#daeaef}
 .balance{display:grid;grid-template-columns:repeat(4,1fr)}
 .balance>div{padding:12px 16px}
 .balance>div+div{border-left:1px solid #283d4b}
@@ -44,7 +44,7 @@ figcaption{flex-wrap:wrap;justify-content:center;text-align:center;gap:7px;margi
  .balance>div:nth-child(3){border-left:0}
 }
 @media(max-width:510px){
- header,.outcome{padding:12px}.outcome{display:block}.outcome p{margin-top:6px;font-size:13px}
+ header,.outcome{padding:12px}.outcome{gap:8px 14px}.outcome dl{min-width:0}.outcome p{font-size:13px;flex-basis:100%}
  .state dl{grid-template-columns:1fr}.state dl>div{display:flex;flex-direction:column}
  header p{max-width:195px}button{padding:8px}small{font-size:11px}
 }
@@ -139,12 +139,13 @@ figcaption{flex-wrap:wrap;justify-content:center;text-align:center;gap:7px;margi
 </div>
 <section class="outcome">
  <dl><dt>$title</dt><dd>$number <small>$unit</small></dd></dl>
+ $total_work
  <p>$note</p>
 </section>
 <dl class="balance">
  <div><dt>Enthalpy change</dt><dd>$delta_h <small>kJ/kg</small></dd></div>
  <div><dt>Kinetic energy change</dt><dd>$delta_ke <small>kJ/kg</small></dd></div>
- <div><dt>Shaft work out</dt><dd>$work <small>kJ/kg</small></dd></div>
+ <div><dt>Shaft work per kg</dt><dd>$work <small>kJ/kg</small></dd></div>
  <div><dt>Entropy change</dt><dd>$delta_s <small>J/(kg·K)</small></dd></div>
 </dl>
 </main>

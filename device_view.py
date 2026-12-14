@@ -45,11 +45,16 @@ def _cutaway(kind, result):
                                        (450,14,3), (485,19,2.3), (525,35,1.3), (586,44,1), (890,44,1)])
 
 
+def _output(value):
+    # Small mass flows can produce only a few watts.
+    return f"{value:,.2f}" if value >= 1 else f"{value:.4f}"
+
+
 def _outcome(kind, inlet, result, options):
     if kind == "Turbine":
-        return ("Shaft power", f"{result.shaft_power:.2f}", "kW",
-                f"Expansion delivers {-result.delta_h:.2f} kJ of shaft work per kilogram. "
-                "A higher efficiency gives more shaft work for the same pressure drop.")
+        return ("Shaft power", _output(result.shaft_power), "kW",
+                f"Each kilogram delivers {-result.delta_h:.2f} kJ. "
+                "Double the mass flow at these settings to double the power.")
     if kind == "Nozzle":
         v2 = result.stations[-1].speed
         if result.choked:
@@ -77,12 +82,17 @@ def _state(pressure, temperature, station):
                    for label, value, unit in rows)
 
 
-def render_device(kind, inlet, result, options):
+def render_device(kind, inlet, result, options, *, operating_time=10):
     shape, equipment, profile = _cutaway(kind, result)
     title, number, unit, note = _outcome(kind, inlet, result, options)
+    total_work = ""
+    if kind == "Turbine":
+        work_kj = result.shaft_power * operating_time
+        total_work = (f'<dl><dt>Total shaft work in {operating_time} s</dt>'
+                      f'<dd>{_output(work_kj)} <small>kJ</small></dd></dl>')
     first = result.stations[0] if result.stations else None
     last = result.stations[-1] if result.stations else None
-    label = {"Turbine": "Shaft work out", "Throttle": "Constant enthalpy",
+    label = {"Turbine": "Shaft power output", "Throttle": "Constant enthalpy",
              "Nozzle": "Sonic exit" if result.choked else "Subsonic expansion",
              "Diffuser": "Pressure recovery"}[kind]
     if first:
@@ -96,7 +106,7 @@ def render_device(kind, inlet, result, options):
         duct=json.dumps(bool(result.stations)),
         inlet=_state(inlet.pressure, inlet.temperature, first),
         outlet=_state(result.outlet_pressure, result.outlet_temperature, last),
-        title=title, number=number, unit=unit, note=note, caption=caption,
+        title=title, number=number, unit=unit, note=note, caption=caption, total_work=total_work,
         delta_h=f"{result.delta_h:+.2f}", delta_ke=f"{result.delta_ke:+.2f}",
         work=f"{result.shaft_power / inlet.mass_flow:.2f}",
         delta_s=f"{max(0., result.delta_s) * 1000:.2f}",

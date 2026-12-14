@@ -53,6 +53,10 @@ def device_controls(kind, settings, inlet):
     if kind == "Turbine":
         settings["turbine_eff"] = st.slider("Isentropic efficiency [%]", 40, 100,
                                              settings["turbine_eff"], key="lab_turbine_eff")
+        settings["operating_time"] = st.number_input(
+            "Operating time [s]", 1, 3600, settings.get("operating_time", 10), key="lab_operating_time",
+            help="Time at steady flow. Doubling the time doubles total shaft work at the same power.",
+        )
     elif kind == "Nozzle":
         settings["nozzle_mach"] = st.slider("Inlet Mach number", 0.05, 0.60,
                                            settings["nozzle_mach"], 0.05, key="lab_nozzle_mach")
@@ -77,7 +81,7 @@ def show_balance(kind, inlet, result, real_gas):
         st.latex(r"\Delta h + \frac{V_2^2-V_1^2}{2000} + w_{\rm out} = 0 \quad [\mathrm{kJ/kg}]")
         work = result.shaft_power / inlet.mass_flow
         st.write(f"Enthalpy change {result.delta_h:+.3f} kJ/kg, kinetic energy change "
-                 f"{result.delta_ke:+.3f} kJ/kg, shaft work {work:.3f} kJ/kg.")
+                 f"{result.delta_ke:+.3f} kJ/kg, specific shaft work {work:.3f} kJ/kg.")
         st.write(f"Entropy generation rate {max(0., result.delta_s) * inlet.mass_flow * 1000:.3f} W/K.")
         if real_gas:
             st.write("CoolProp calculates the outlet state at the specified pressure and inlet enthalpy.")
@@ -98,7 +102,11 @@ def show_balance(kind, inlet, result, real_gas):
             st.write("The inlet and outlet kinetic energy difference is neglected. The cutaway illustrates "
                      "the flow path. Blade speed and local valve velocities are schematic.")
             if kind == "Turbine":
-                st.latex(r"\eta_t = \frac{h_1-h_2}{h_1-h_{2s}}, \qquad \dot W_{\rm out}=\dot m(h_1-h_2)")
+                st.latex(r"\eta_t = \frac{h_1-h_2}{h_1-h_{2s}}, \qquad w_{\rm out}=h_1-h_2")
+                st.latex(r"\dot W_{\rm out}=\dot m\,w_{\rm out}, \qquad W_{\rm out}=\dot W_{\rm out}\,\Delta t")
+                st.write("With the same gas, inlet state, pressure ratio and efficiency, each kilogram "
+                         "delivers the same work. Doubling mass flow doubles shaft power and the total "
+                         "work produced over the same operating time.")
         st.markdown("[Steady-flow energy equations · BCcampus](https://pressbooks.bccampus.ca/thermo1/chapter/key-equations-5/)")
 
 
@@ -124,11 +132,12 @@ def show_device_lab(last_run):
         st.error(f"Unable to calculate this gas state. {error}")
         return
 
-    st.iframe(render_device(kind, inlet, result, options), alt=f"{kind} flow and inlet and outlet states")
+    view = render_device(kind, inlet, result, options, operating_time=settings.get("operating_time"))
+    st.iframe(view, alt=f"{kind} flow and inlet and outlet states")
     with st.expander("Compare all four devices at this inlet"):
         st.caption("The turbine and throttle share the outlet pressure setting. The nozzle uses it as "
                    "back pressure. The diffuser calculates its outlet pressure from the speed reduction.")
-        rows = ["| Device | Outlet [kPa abs] | Outlet [K] | Δh [kJ/kg] | ΔKE [kJ/kg] | Shaft [kW] |",
+        rows = ["| Device | Outlet [kPa abs] | Outlet [K] | Δh [kJ/kg] | ΔKE [kJ/kg] | Shaft power [kW] |",
                 "|:--|--:|--:|--:|--:|--:|"]
         for name in DEVICES:
             try:
