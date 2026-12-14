@@ -1,4 +1,4 @@
-def simulate_tank(P, V, T, R, C_p, C_v, m_in, m_out, T_in, dt, t_end, *, heat_rate=0.0):
+def simulate_tank(P, V, T, R, C_p, C_v, m_in, m_out, T_in, dt, t_end, *, heat_rate=0.0, valves=None, port_history=None):
     """Simulate a rigid tank with a constant heat input rate in kW."""
     m = (P * V) / (R * T)
     t = 0
@@ -14,6 +14,13 @@ def simulate_tank(P, V, T, R, C_p, C_v, m_in, m_out, T_in, dt, t_end, *, heat_ra
 
     while t < t_end:
         dt_actual = min(dt, t_end - t)
+        if valves is not None:
+            gamma = C_p / C_v
+            m_in, m_out = valves.rates(P, T, T_in, R, gamma)
+            # With U = P V Cv/R, each port can only supply its available pressure head.
+            # Limit the step-average flux near equalization to land on the boundary.
+            m_in = min(m_in, max(0.0, valves.supply_kpa - P) * V / (gamma * R * T_in * dt_actual))
+            m_out = min(m_out, max(0.0, P - valves.exhaust_kpa) * V / (gamma * R * T * dt_actual))
         m_new = m + (m_in - m_out) * dt_actual
         if m_new <= 0:
             print("Tank depleted. Simulation stopped.")
@@ -29,6 +36,8 @@ def simulate_tank(P, V, T, R, C_p, C_v, m_in, m_out, T_in, dt, t_end, *, heat_ra
             print("Invalid internal energy. Simulation stopped.")
             break
 
+        if port_history is not None:
+            port_history.append((m_in, m_out))
         m = m_new
         U = U_new
         t += dt_actual
@@ -41,5 +50,9 @@ def simulate_tank(P, V, T, R, C_p, C_v, m_in, m_out, T_in, dt, t_end, *, heat_ra
         energy_history.append(U)
         temperature_history.append(T)
         pressure_history.append(P)
+
+    if port_history is not None:
+        final_rates = valves.rates(P, T, T_in, R, C_p / C_v) if valves else (m_in, m_out)
+        port_history.append(final_rates)
 
     return time_history, mass_history, energy_history, temperature_history, pressure_history

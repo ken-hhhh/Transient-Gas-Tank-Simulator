@@ -11,10 +11,11 @@ from plotly.subplots import make_subplots
 import streamlit as st
 
 from cng_fill_model import (
-    HOLD_SECONDS, MAX_CUTOFF_MPA, PRESSURE_LIMIT_MPA, START_PRESSURE_MPA, START_TEMP_C,
+    HOLD_SECONDS, MAX_CUTOFF_MPA, PRESSURE_LIMIT_MPA, START_PRESSURE_MPA, START_TEMP_C, VOLUME_M3, SUPPLY_PRESSURE_MPA,
     FillSettings, simulate_cng_fill,
 )
 from cng_jet import CYLINDER_RADIUS_M, INLET_DIAMETER_M, LENGTH_M, build_field, inlet_speed
+from rig_view import render_rig, port_state
 from web_animation import TANK_DISPLAY_STYLE, playback_controls
 
 
@@ -31,9 +32,9 @@ DISPLAY_FIELD = [
     for station in JET_STATIONS
 ]
 THEMES = {
-    "Beginner": ("Build pressure", "#63c8ef", "#162a40", ["#275a83", "#4f9aca", "#b0ddf5"]),
-    "Intermediate": ("Control temperature", "#ffb479", "#39251e", ["#32576d", "#649db7", "#ffc18b"]),
-    "Advanced": ("Balance gas use and pressure", "#bfabff", "#292040", ["#514785", "#8a7ed4", "#d2c1ff"]),
+    "Beginner": ("Build pressure", "#63c8ef", ["#275a83", "#4f9aca", "#b0ddf5"]),
+    "Intermediate": ("Control temperature", "#ffb479", ["#32576d", "#649db7", "#ffc18b"]),
+    "Advanced": ("Balance gas use and pressure", "#bfabff", ["#514785", "#8a7ed4", "#d2c1ff"]),
 }
 
 
@@ -176,7 +177,7 @@ def fill_chart(samples, cutoff, accent):
 
 
 def cng_display(run, level, autoplay, run_id):
-    _, accent, halo, particles = THEMES[level]
+    _, accent, particles = THEMES[level]
     last = len(run.states) - 1
     stride = max(1, math.ceil(last / 78))
     overpressure_index = next(
@@ -196,6 +197,8 @@ def cng_display(run, level, autoplay, run_id):
         peak = peaks[min(index, run.cutoff_index)]
         points, warning, _ = grade_fill(run, level, index, peak, pressure_peaks[index])
         readings.append(dict(
+            dial_fraction=state.pressure_mpa / 25,
+            **port_state(state.flow_g_s / 1000, 0.0, float(state.flow_g_s > 0), 0.0),
             frame=str(i), time=f"{state.time_s:.2f} s", pressure=f"{state.pressure_mpa:.2f} MPa",
             temperature=f"{state.temperature_c:.1f} °C",
             mass=f"{state.mass_kg - run.states[0].mass_kg:.2f} kg", flow=f"{state.flow_g_s:g} g/s",
@@ -215,10 +218,13 @@ def cng_display(run, level, autoplay, run_id):
     )
     initial = readings[0]
     scene = json.dumps(dict(
-        halo=halo, particles=particles, initial=initial, sections=DISPLAY_FIELD,
+        particles=particles, initial=initial, sections=DISPLAY_FIELD,
         length=LENGTH_M, radius=CYLINDER_RADIUS_M, inletRadius=INLET_DIAMETER_M / 2,
     ), separators=(",", ":"))
     cutaway = CUTAWAY.replace("__CNG_SCENE__", scene)
+    rig = render_rig(initial, "Methane", VOLUME_M3, cng_field=cutaway,
+                     boundary="The flow controller follows the selected CNG fill schedule.",
+                     reservoirs=(f"{SUPPLY_PRESSURE_MPA:g} MPa abs", ""))
     return f"""{TANK_DISPLAY_STYLE}
     <style>
         .cng-display {{ --accent: {accent}; overflow: hidden; }}
@@ -243,7 +249,7 @@ def cng_display(run, level, autoplay, run_id):
     </style>
     <article class="tank-display cng-display">
         <header class="tank-head">
-            <div><h2>70 L CNG tank</h2><p class="muted" data-reading="phase">{initial["phase"]}</p></div>
+            <div><h2>CNG filling · {level}</h2><p class="muted" data-reading="phase">{initial["phase"]}</p></div>
             <div class="tank-score cng-score" data-status="{initial["status"]}">
                 Engineering points
                 <strong data-reading="points">{initial["points"]}</strong>
@@ -252,7 +258,7 @@ def cng_display(run, level, autoplay, run_id):
                 </div>
             </div>
         </header>
-        {cutaway}
+        {rig}
         <dl class="cng-metric-row" aria-label="Tank readings">
             <div><dt>Pressure (absolute)</dt><dd data-reading="pressure">{initial["pressure"]}</dd>
                  <div class="cng-progress"><i data-cng-meter="pressure_fraction" style="--reading:{initial["pressure_fraction"] * 100:.1f}%"></i></div></div>
@@ -268,16 +274,16 @@ def cng_display(run, level, autoplay, run_id):
 
 
 def show_cng_fill_challenge():
-    st.subheader("CNG Filling Challenge")
-    level = st.radio("Difficulty", list(GOALS), horizontal=True, key="cng_fill_level")
+    level = st.sidebar.radio("Difficulty", list(GOALS), horizontal=True, key="cng_fill_level")
     beginner = level == "Beginner"
-    controls, viewer = st.columns((1, 2.45), gap="medium")
-    with controls:
+    viewer = st.container()
+    with st.sidebar:
         st.markdown(f"**{THEMES[level][0]}**")
         for goal in GOALS[level]:
             st.caption(f"{goal.label} {goal.requirement} · {goal.points} pts")
         st.caption(f"Tank pressure limit {PRESSURE_LIMIT_MPA:.2f} MPa absolute")
         with st.form(f"cng_settings_{level}"):
+            submitted = st.form_submit_button("Run fill", type="primary", width="stretch")
             flow_help = ("A higher flow fills the tank faster and can raise the peak gas temperature."
                          if beginner else None)
             flow = st.slider("Inlet mass flow [g/s]", 45, 170, 90 if beginner else 110, 5,
@@ -295,7 +301,6 @@ def show_cng_fill_challenge():
                 )
                 budget = st.slider("Gas budget [kg]", 7.0, 16.0, 10.5, 0.1)
                 staged = st.checkbox("Reduce flow near cutoff", value=False)
-            submitted = st.form_submit_button("Run fill", type="primary")
 
     attempts = st.session_state.setdefault("cng_model_attempts", {})
     if submitted:

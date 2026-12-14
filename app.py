@@ -3,6 +3,8 @@ import streamlit as st
 import matplotlib.pyplot as plt
 
 from solver import simulate_tank
+from receiver_flow import display_indices, receiver_frames
+from rig_physics import ValveBank
 from gas_properties import get_gas_properties
 from cng_fill import show_cng_fill_challenge
 from validation import supported_gases
@@ -19,20 +21,20 @@ st.set_page_config(
 st.html("""
 <style>
     [data-testid="stMain"] { overflow-anchor: none; }
-    [data-testid="stMain"] .block-container {
-        padding-top: 3.75rem;
-        padding-inline: clamp(1rem, 4vw, 4rem);
-    }
-    #simulator-title {
-        font-size: clamp(1.55rem, 3.2vw, 2.1rem);
-        line-height: 1.15;
-        margin: 0 0 0.25rem;
-        padding: 0;
-    }
-    #simulator-course { font-size: 0.875rem; opacity: 0.7; margin: 0; }
+    .lab-title {display:flex;align-items:center;gap:.8rem;border-bottom:1px solid #83919b66;padding-bottom:.7rem;flex-wrap:wrap}
+    .lab-title i {display:inline-block;width:2.2rem;height:1.5rem;border-radius:1rem;border:3px solid #339985;position:relative}
+    .lab-title i::before,.lab-title i::after{content:"";position:absolute;width:3px;height:.42rem;background:#339985;bottom:-.45rem;left:5px}
+    .lab-title i::after {left:auto;right:5px}
+    #simulator-title {font:650 clamp(1.2rem,2.4vw,1.9rem)/1.15 system-ui;letter-spacing:-.05em;margin:0;padding:0}
+    .lab-title span {margin-left:auto;font:600 .72rem ui-monospace,Consolas,monospace;letter-spacing:.09em}
+    [data-testid="stMain"] .block-container {max-width:1550px;padding-inline:clamp(.8rem,2.4vw,2.6rem);padding-top:3.1rem}
+    [data-testid="stSidebar"] [data-testid="stForm"] {padding:.3rem 0;border:0}
+    [data-testid="stSidebar"] .stMainBlockContainer {padding-top:2rem}
+    div[data-testid="stVerticalBlock"] {row-gap:.75rem}
+    @media(max-width:640px){.lab-title span{display:none}}
 </style>
-<h1 id="simulator-title">Transient Gas Tank Simulator</h1>
-<p id="simulator-course">AME 310 | Thermodynamics</p>
+<header class="lab-title"><i aria-hidden="true"></i><h1 id="simulator-title">Transient Gas Tank Simulator</h1>
+<span>AME 310 &nbsp;/&nbsp; THERMODYNAMICS</span></header>
 """)
 
 # Keep a separate attempt for each operating mode.
@@ -44,15 +46,27 @@ for key, default in {
     if key not in st.session_state:
         st.session_state[key] = default
 
-# Keep the mode selector visible above the simulation results.
-modes = ["Free Play", "Pressure Target Challenge", "Internal Energy Target Challenge",
-         *mission.PRESSURE_SCENARIOS, "CNG Filling Challenge"]
-initial_mode = "CNG Filling Challenge" if st.query_params.get("view") == "cng-fill" else "Free Play"
-mode = st.radio(
-    "Operating Mode", modes, index=modes.index(initial_mode),
-    horizontal=True,
-    key="operating_mode"
+missions = ["CNG Filling Challenge", "Pressure Target Challenge", "Internal Energy Target Challenge",
+            *mission.PRESSURE_SCENARIOS]
+workspace = st.segmented_control(
+    "Workspace", ["Free Play", "Mission Mode"], required=True,
+    default="Mission Mode" if st.query_params.get("view") == "cng-fill" else "Free Play",
+    key="workspace", label_visibility="collapsed",
 )
+valves = None
+valve_mode = False
+if workspace == "Mission Mode":
+    mode = st.selectbox("Mission", missions, index=missions.index(st.session_state.get("last_mission", missions[0])),
+                        key="operating_mode")
+    st.session_state.last_mission = mode
+    st.sidebar.header("Mission controls")
+    st.sidebar.caption(mode)
+else:
+    mode = "Free Play"
+    st.sidebar.header("Free Play controls")
+    valve_mode = st.sidebar.radio("Flow model", ["Pressure-driven valves", "Prescribed mass flow"],
+                                  key="flow_model") == "Pressure-driven valves"
+
 if mode == "CNG Filling Challenge":
     show_cng_fill_challenge()
     st.stop()
@@ -81,8 +95,13 @@ heat_rate = 0.0
 tank_view = st.container()
 
 # Mode selector is outside the form, so switching modes updates controls.
+previous = st.session_state.mode_results.get(mode)
+advance = False
 with st.sidebar.form(f"{mode}_parameters"):
-    st.header("Mission Controls" if challenge else "Simulation Parameters")
+    run = st.form_submit_button("Launch Mission" if challenge else "Run Simulation", type="primary", width="stretch")
+    if valve_mode:
+        advance = st.form_submit_button("Apply valves & advance", width="stretch",
+                                        help="Continue from the final state of the last interval using the new valve settings.")
     if thermal_challenge or scenario:
         gas = "Air"
         st.write(f"Gas: {gas}")
@@ -128,17 +147,28 @@ with st.sidebar.form(f"{mode}_parameters"):
                               mission.TIME_LIMIT, mission.TIME_LIMIT, step=0.1,
                               key=f"{mode}_duration")
     else:
-        P = st.number_input("Initial Pressure [kPa]", value=100.0)
-        T = st.number_input("Initial Temperature [K]", value=300.0)
-        V = st.number_input("Tank Volume [m³]", value=0.1, format="%.4f")
-        m_in = st.number_input("Inlet Mass Flow [kg/s]", value=0.01, format="%.4f", key="free_in")
-        m_out = st.number_input("Outlet Mass Flow [kg/s]", value=0.0, format="%.4f", key="free_out")
+        if valve_mode:
+            supply = st.number_input("Supply pressure [kPa absolute]", 50.0, 1500.0, 425.0, step=25.0)
+            exhaust = st.number_input("Discharge pressure [kPa absolute]", 20.0, 500.0, 100.0, step=5.0)
+            opening_in = st.slider("FV-101 · Inlet opening [%]", 0, 100, 65, step=5)
+            opening_out = st.slider("FV-102 · Outlet opening [%]", 0, 100, 0, step=5)
+            valves = ValveBank(supply, exhaust, opening_in / 100, opening_out / 100)
+            m_in = m_out = 0.0
+        else:
+            m_in = st.number_input("Inlet Mass Flow [kg/s]", value=0.01, format="%.4f", key="free_in")
+            m_out = st.number_input("Outlet Mass Flow [kg/s]", value=0.0, format="%.4f", key="free_out")
         T_in = st.number_input("Inlet Temperature [K]", value=350.0)
         t_end = st.number_input("Simulation Duration [s]", value=10.0)
-        dt = st.number_input("Time Step [s]", value=0.01, format="%.4f")
+        with st.expander("Initial state and time step"):
+            P = st.number_input("Initial Pressure [kPa]", value=100.0)
+            T = st.number_input("Initial Temperature [K]", value=300.0)
+            V = st.number_input("Tank Volume [m³]", value=0.1, format="%.4f")
+            dt = st.number_input("Time Step [s]", value=0.01, format="%.4f")
 
-    run = st.form_submit_button("Launch Mission" if challenge else "Run Simulation", type="primary")
-    st.caption("Submit to apply your changes. Displayed results use the last submitted inputs.")
+    if valve_mode:
+        st.caption("Run Simulation starts a fresh tank. After a run, apply new valve settings to advance the same tank.")
+    else:
+        st.caption("Submit to apply your changes.")
 
 if pressure_challenge:
     st.header("Mission 01 — Pressure Target Challenge")
@@ -187,26 +217,38 @@ def evaluate_challenge(histories, m_in, cp, inlet_temperature, duration, *, prov
 
 
 def show_initial_tank():
-    initial_pressure = scenario.initial_pressure if scenario else mission.INITIAL_PRESSURE
-    initial_temperature = mission.INITIAL_TEMPERATURE
+    initial_pressure = P if math.isfinite(P) and P > 0 else mission.INITIAL_PRESSURE
+    initial_temperature = T if math.isfinite(T) and T > 0 else mission.INITIAL_TEMPERATURE
+    initial_volume = V if math.isfinite(V) and V > 0 else mission.TANK_VOLUME
     r, cp, cv = get_gas_properties(gas)
     histories = simulate_tank(
-        initial_pressure, mission.TANK_VOLUME, initial_temperature, r, cp, cv,
+        initial_pressure, initial_volume, initial_temperature, r, cp, cv,
         0.0, 0.0, initial_temperature, mission.TIME_STEP, 0.0,
     )
     preview = create_tank_display(
         histories, gas, 0.0, 0.0, cp, initial_temperature,
-        preview=True, heater_power=0.0 if thermal_challenge else None,
+        preview=True, volume=initial_volume, valves=valves, heater_power=0.0 if thermal_challenge else None,
         outlet_label="Outlet leak" if mode == "Outlet Leak Recovery" else "Outlet",
         instrument=instrument,
     )
     st.iframe(preview, alt="Initial tank and flow readings")
 
 
-# Calculate a new simulation only when the form is submitted
+# A continuation starts from the last conserved tank state.
+start_time = 0.0
+if advance and previous and previous.get("valves"):
+    if previous["gas"] != gas or previous["V"] != V:
+        st.warning("Start a new simulation to change the gas or vessel volume.")
+        advance = False
+    else:
+        old = previous["histories"]
+        P, T = old[4][-1], old[3][-1]
+        start_time = previous.get("start_time", 0.0) + old[0][-1]
+run = run or advance
 if run:
     # Clear the previous result so invalid submissions cannot show stale data
-    st.session_state.mode_results.pop(mode, None)
+    if not advance:
+        st.session_state.mode_results.pop(mode, None)
     st.session_state.mode_errors.pop(mode, None)
 
     values = [P, T, V, m_in, m_out, T_in, t_end, dt, heat_rate]
@@ -229,9 +271,11 @@ if run:
     else:
         R, C_p, C_v = get_gas_properties(gas)
 
+        ports = [] if valve_mode else None
         histories = simulate_tank(
             P, V, T, R, C_p, C_v,
-            m_in, m_out, T_in, dt, t_end, heat_rate=heat_rate
+            m_in, m_out, T_in, dt, t_end, heat_rate=heat_rate,
+            valves=valves, port_history=ports,
         )
 
         # Assign a new chart identity for each successful submission
@@ -242,6 +286,9 @@ if run:
             "id": st.session_state.simulation_id,
             "histories": histories,
             "gas": gas,
+            "valves": valves,
+            "start_time": start_time,
+            "port_history": ports,
             "P": P,
             "T": T,
             "V": V,
@@ -299,6 +346,15 @@ else:
         return evaluate_challenge(states_to_date, m_in, C_p, T_in, t_end,
                                   provisional=True)["score"]
 
+    # Store one playback per run. Valve continuations inherit the tracer positions.
+    if "flow_frames" not in result:
+        rates = result.get("port_history")
+        if rates is None:
+            rates = [(m_in, m_out)] * len(time_history)
+        seeds = previous.get("flow_seeds") if advance and previous else None
+        result["flow_frames"], result["flow_seeds"] = receiver_frames(
+            time_history, mass_history, rates, result["V"], display_indices(time_history), seeds
+        )
     with tank_view:
         display = create_tank_display(
             result["histories"], gas, m_in, m_out, C_p, T_in,
@@ -307,17 +363,20 @@ else:
             score_at_frame=score_at_frame if challenge else None,
             mission_passed=outcome["success"] if challenge else None,
             outlet_label="Outlet leak" if mode == "Outlet Leak Recovery" else "Outlet",
-            autoplay=run,
-            run_id=result["id"],
+            volume=result["V"], valves=result.get("valves"), port_history=result.get("port_history"),
+            start_time=result.get("start_time", 0.0), autoplay=run and not error,
+            run_id=result["id"], flow_frames=result["flow_frames"],
             instrument=instrument,
         )
         st.iframe(display, alt="Tank animation, readings, and playback controls")
 
     st.subheader("Final Thermodynamic Properties")
-    st.caption(
-        f"Simulation #{result['id']} | Gas: {gas} | "
-        f"Inlet: {m_in:.4f} kg/s | Outlet: {m_out:.4f} kg/s"
-    )
+    if result.get("valves") is not None:
+        bank = result["valves"]
+        st.caption(f"Run {result['id']} · {gas} · Supply {bank.supply_kpa:g} kPa abs · "
+                   f"Discharge {bank.exhaust_kpa:g} kPa abs")
+    else:
+        st.caption(f"Run {result['id']} · {gas} · Inlet {m_in:.4f} kg/s · Outlet {m_out:.4f} kg/s")
     col1, col2, col3, col4, col5 = st.columns(5)
     col1.metric("Mass", f"{mass_history[-1]:.4f} kg")
     col2.metric("Internal Energy", f"{energy_history[-1]:.2f} kJ")
@@ -372,3 +431,19 @@ else:
         )
         st.pyplot(fig)
         plt.close(fig)
+
+
+if mode == "Free Play":
+    with st.expander("Tank model and valve assumptions"):
+        st.write("The ideal-gas solver advances gas mass and internal energy in a rigid, well-mixed vessel. "
+                 "Absolute pressure follows from the gas mass, temperature, and selected volume.")
+        st.write("Pressure-driven mode uses two one-way metering valves with a 6 mm equivalent bore and "
+                 "a discharge coefficient of 0.72. The slider sets effective open area. Flow can choke "
+                 "at the critical pressure ratio and falls to zero when forward pressure head is exhausted. "
+                 "Supply and discharge reservoirs have fixed pressures. The equipment elevation shows "
+                 "assumed vessel proportions scaled to the selected volume.")
+        st.write("Flow detail shows a center-plane estimate of gas speed. The jet entrains nearby gas. "
+                 "Flow turns at the far head and returns near the wall. The outlet draws from the tank. "
+                 "The field uses the simulated port rates and bulk density. It assumes a quasi-steady, "
+                 "axisymmetric flow and does not resolve turbulent eddies, shocks, or local temperature.")
+        st.markdown("[Compressible mass-flow relation · NASA Glenn](https://www.grc.nasa.gov/www/k-12/airplane/mflchk.html)")

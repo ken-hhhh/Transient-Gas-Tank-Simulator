@@ -1,0 +1,204 @@
+<style>
+.rig {--a:#71e7d2;--b:#ffc17f;--ink:#e3f0f2;background:#101e29;border:1px solid #344853;border-radius:11px;overflow:hidden;min-width:0;color:var(--ink)}
+.rig-toolbar,.rig-foot,.rig-inspect {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rig-toolbar {padding:10px 14px;background:#14242f;border-bottom:1px solid #34434c}
+.rig-toolbar strong {font:600 12px ui-monospace,Consolas,monospace;letter-spacing:.06em}
+.rig-switch {display:flex;gap:3px;flex-wrap:wrap}.rig button {font:600 12px system-ui;color:#c5d3d7;cursor:pointer}
+.rig-switch button,.rig-inspect button {padding:7px 10px;border:1px solid transparent;border-radius:5px;background:transparent}
+.rig-switch button[aria-pressed=true] {background:#314953;border-color:#54707b;color:white}
+.rig button:hover,.rig button:focus-visible {color:white;outline:1px solid #81dbc9}
+.rig-stage {overflow-x:auto;scrollbar-color:#506974 #152631;background:radial-gradient(ellipse at 47% 48%,#263d48,#152630 54%,#101d27 88%);position:relative}
+.rig-stage svg {width:100%;height:auto;max-height:410px;display:block;margin:auto}
+.rig[data-zoom=true] .rig-stage svg {min-width:max(850px,135%);max-height:none}
+.rig [data-part]{cursor:pointer}.rig [data-part]:hover {filter:brightness(1.18)}
+.rig [hidden] {display:none!important}
+.rig svg text {font-family:ui-monospace,Consolas,monospace;fill:#b2c7ce;font-size:15px}
+.rig .tag {letter-spacing:1.4px;font-size:12px;fill:#b5c8d2}.rig .reading {font-size:20px;fill:#edf8f8;font-weight:650}
+.rig .in-ink {fill:var(--a)}.rig .out-ink {fill:var(--b)}
+.rig .leader {fill:none;stroke:#7f9ba5;stroke-width:1.5}
+.rig .motion {fill:none;stroke-width:3;stroke-dasharray:12 23;animation:rig-transit 1.4s linear infinite;animation-play-state:paused}
+.rig[data-playing=true] .motion {animation-play-state:running}
+.rig [data-side=in] {color:var(--a)}.rig [data-side=out] {color:var(--b)}
+.rig .stream[data-flow=no] {visibility:hidden}
+@keyframes rig-transit {to{stroke-dashoffset:-35}}
+@media(prefers-reduced-motion:reduce){.rig .motion {animation:none}}
+.rig-foot {background:#14242e;border-top:1px solid #2c414c;display:grid;grid-template-columns:1fr 1fr;padding:0;gap:0}
+.rig-port {display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:10px 14px;line-height:1.35}
+.rig-port+.rig-port {border-left:1px solid #324650}.rig-port b {font-size:12px;letter-spacing:.045em}
+.rig-port output {color:#eef6fa;font:600 15px ui-monospace,Consolas,monospace}
+.rig-port small {font-size:12px;color:#b0c2c9}
+.rig-inspect {justify-content:flex-start;padding:7px 12px;border-top:1px solid #304451;background:#172a34}
+.rig-inspect span {color:#a6bec6;font-size:12px}.rig-inspect button {font-family:ui-monospace,monospace;padding:4px 8px}
+.rig-inspect button[aria-pressed=true] {color:#92ead6;background:#263f49}
+.rig-detail {margin:0!important;padding:8px 16px 11px;background:#172a34;color:#dce6ea;font-size:13px}
+@media(max-width:560px){.rig-toolbar{padding:8px}.rig-switch button{padding:6px 7px}.rig-stage svg{min-height:145px}.rig-port {padding:8px}.rig-port small {flex-basis:100%}.rig-inspect {gap:3px}.rig .tag {font-size:16px}}
+.flow-detail {margin:0;padding:20px clamp(10px,4%,50px) 12px;background:#0c1922}
+.flow-detail img {display:block;width:100%;max-height:390px;object-fit:contain}
+.flow-detail figcaption {display:flex;justify-content:space-between;gap:8px;margin:8px auto 0;color:#b9cbd1;font:12px system-ui}
+.speed-key {display:flex;align-items:center;justify-content:center;gap:12px;padding:16px 0 4px;font:12px system-ui;color:#c0d0d6}
+.speed-key>div {width:min(300px,55%)}.speed-key i {display:block;height:6px;border-radius:3px;background:linear-gradient(to right,#0f212d,#143142,#164f6a,#1b7e95,#57c4b4,#f5dd93)}.speed-key>div>div {display:flex;justify-content:space-between;margin-top:3px}
+</style>
+<section class="rig" aria-label="Live tank equipment">
+<div class="rig-toolbar"><strong>VESSEL / V-101</strong><div class="rig-switch" role="group" aria-label="Vessel view">
+<button type="button" data-view="equipment" aria-pressed="true">Equipment</button><button type="button" data-view="piping" aria-pressed="false">Piping diagram</button>$field_button<button type="button" data-zoom aria-pressed="false" title="Enlarge the drawing and pan horizontally">Zoom +</button></div></div>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+ <path id="bore" d="M268 190A66.43 58 0 0 1 334.43 132H666.57A66.43 58 0 0 1 733 190A66.43 58 0 0 1 666.57 248H334.43A66.43 58 0 0 1 268 190Z"/>
+ <clipPath id="bore-clip"><use href="#bore"/></clipPath>
+ <linearGradient id="gas-interior" x2="0" y2="1"><stop stop-color="#0b1922"/><stop offset=".4" stop-color="#153641"/><stop offset=".69" stop-color="#13313b"/><stop offset="1" stop-color="#0b202b"/></linearGradient>
+ <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" stroke="#b5e1ef" stroke-opacity=".065" fill="none"/></pattern>
+ <linearGradient id="steel" x2=".08" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#607784"/><stop offset=".08" stop-color="#abbac2"/><stop offset=".23" stop-color="#eff3f1"/><stop offset=".32" stop-color="#c6d1d3"/><stop offset=".49" stop-color="#91a4ab"/><stop offset=".75" stop-color="#586e79"/><stop offset=".91" stop-color="#324957"/><stop offset="1" stop-color="#6a838e"/></linearGradient>
+ <linearGradient id="axial"><stop stop-color="#243d50" stop-opacity=".79"/><stop offset=".1" stop-color="#92a3aa" stop-opacity=".1"/><stop offset=".24" stop-color="#fff" stop-opacity=".12"/><stop offset=".54" stop-color="#7f929c" stop-opacity="0"/><stop offset=".82" stop-color="#bfc8c9" stop-opacity=".07"/><stop offset="1" stop-color="#213848" stop-opacity=".83"/></linearGradient>
+ <linearGradient id="pipe" x2="0" y2="1"><stop stop-color="#5c737e"/><stop offset=".17" stop-color="#c8d7dc"/><stop offset=".37" stop-color="#839ba9"/><stop offset=".72" stop-color="#405763"/><stop offset="1" stop-color="#6f848d"/></linearGradient>
+ <linearGradient id="bronze" x2=".16" y2="1"><stop stop-color="#f1cf88"/><stop offset=".28" stop-color="#c29b55"/><stop offset=".55" stop-color="#826036"/><stop offset=".81" stop-color="#59442d"/><stop offset="1" stop-color="#ba9a65"/></linearGradient>
+ <linearGradient id="stand" x2=".9" y2=".5"><stop stop-color="#8498a2"/><stop offset=".13" stop-color="#3e5666"/><stop offset=".74" stop-color="#253b4a"/><stop offset="1" stop-color="#718895"/></linearGradient>
+ <pattern id="brush" width="13" height="5" patternUnits="userSpaceOnUse"><path d="M0 1h9m1 2h3" stroke="#e8eff0" stroke-opacity=".11" stroke-width=".6"/></pattern>
+ <path id="shell" d="M355 104H646C704 104 738 139 738 190S704 276 646 276H355C297 276 263 241 263 190S297 104 355 104Z"/>
+ <g id="flange"><rect x="-7" y="-22" width="14" height="44" rx="3" fill="url(#pipe)" stroke="#57707d"/><path d="M-4 -18v36M4 -18v36" stroke="#e6edef" opacity=".42"/><g fill="#354958" stroke="#8b9da3"><rect x="-9" y="-17" width="18" height="5" rx="1"/><rect x="-9" y="12" width="18" height="5" rx="1"/></g></g>
+ <g id="saddle"><path d="M-32 -17Q0 -2 32 -17L20 24H-20Z" fill="url(#stand)" stroke="#6d8390"/><path d="M-27 -9l13 29h26l13 -29" fill="none" stroke="#8199a4" opacity=".6"/><rect x="-35" y="23" width="70" height="6" rx="2" fill="url(#pipe)"/><path d="M-27 21v5m54 -5v5" stroke="#d0d9dc" stroke-width="4"/></g>
+ <g id="valve-body"><path d="M-37 -11h13l11 -10h26l13 10h11v24H24L12 22h-24l-13 -9h-12Z" fill="url(#bronze)" stroke="#a28b62"/><path d="M-28 -12v26m55 -26v26M-22 -6v15m43 -15v15" stroke="#4b4239" stroke-width="3"/><path d="M-13 -20l5 -15H8l6 15Z" fill="url(#bronze)" stroke="#b09a74"/><rect x="-12" y="-35" width="24" height="6" rx="2" fill="url(#pipe)"/><circle r="11" fill="#86683f" stroke="#c4a979"/><circle r="5" fill="#c6ab74"/></g>
+ <g id="wheel"><path d="M-2 -31v-18h4v18" fill="#c9bc92"/><path d="M-23 -50h46m-23 -7v13m-19 -9l38 6" stroke="currentColor" stroke-width="3"/><ellipse cy="-50" rx="26" ry="7.3" fill="none" stroke="#101d25" stroke-width="7"/><ellipse cy="-51" rx="26" ry="7.3" fill="none" stroke="currentColor" stroke-width="4.8"/><ellipse cy="-52" rx="3" ry="2" fill="#d7e8e8"/></g>
+ <g id="direction"><path d="M-7 -6l8 6 -8 6" fill="none" stroke="currentColor" stroke-width="3.7" stroke-linecap="round" stroke-linejoin="round"/></g>
+</defs></svg>
+<div class="rig-stage" data-pane="equipment">
+<svg viewBox="0 0 1000 352" role="img" aria-label="Pressure vessel side elevation with inlet on the left, instrumentation above and outlet connection on the right">
+
+<rect width="1000" height="352" fill="url(#grid)"/>
+<path d="M48 304H951" stroke="#708490" opacity=".38"/><ellipse cx="505" cy="298" rx="253" ry="9" fill="#09151c" opacity=".63"/>
+<g transform="translate(370 274)"><use href="#saddle"/></g><g transform="translate(632 274)"><use href="#saddle"/></g>
+<rect x="45" y="178" width="227" height="24" rx="4" fill="url(#pipe)"/>
+<g data-exhaust-assembly><rect x="729" y="178" width="225" height="24" rx="4" fill="url(#pipe)"/><use href="#flange" x="788" y="190"/><use href="#flange" x="922" y="190"/></g>
+<use href="#flange" x="78" y="190"/><use href="#flange" x="212" y="190"/>
+<g transform="translate(151 190)" data-part="in" data-side="in"><use href="#valve-body"/><use href="#wheel" data-lift="in"/></g>
+<g transform="translate(852 190)" data-part="out" data-side="out" data-exhaust-assembly><use href="#valve-body"/><use href="#wheel" data-lift="out"/></g>
+<use href="#shell" fill="url(#steel)" stroke="#bdcbd0" stroke-width="1.6"/><use href="#shell" fill="url(#axial)"/><use href="#shell" fill="url(#brush)" data-part="tank"><title>Inspect receiver V-101</title></use>
+<g fill="none" stroke-width="2"><path d="M353 105Q342 190 353 275M649 105Q660 190 649 275" stroke="#445965" opacity=".85"/><path d="M356 105Q345 190 356 275M652 105Q663 190 652 275" stroke="#e1e9e8" opacity=".72"/></g>
+<use href="#bore" fill="url(#gas-interior)" stroke="#596c76" stroke-width="6"/>
+<use href="#bore" fill="none" stroke="#a9bdc0" stroke-width="1.2"/>
+<g clip-path="url(#bore-clip)">
+ <image data-receiver-flow x="268" y="132" width="465" height="116" preserveAspectRatio="none"/>
+ <foreignObject x="268" y="132" width="465" height="116" data-cng-window hidden></foreignObject>
+</g>
+<g transform="translate(446 250)" data-part="tank"><rect width="108" height="17" rx="2" fill="#263d46" stroke="#a8b9bf"/><circle cx="5" cy="8.5" r="1.4" fill="#b4c1c8"/><circle cx="103" cy="8.5" r="1.4" fill="#b4c1c8"/><text x="54" y="12.5" text-anchor="middle" style="font-size:11px;fill:#d5e4e4">V-101 · $capacity</text></g>
+<g transform="translate(420 103)"><rect x="-5" y="-27" width="10" height="28" fill="url(#pipe)"/><circle cy="-42" r="25" fill="url(#pipe)" stroke="#354c5a" stroke-width="2"/><circle cy="-42" r="20" fill="#dae3df" stroke="#637986"/><path d="M-14 -36A15 15 0 1 1 14 -36" fill="none" stroke="#71858a" stroke-width="3" stroke-dasharray="1.3 3"/><path data-needle d="M0 -42l0 -14" stroke="#a24432" stroke-width="2.8"/><circle cy="-42" r="3" fill="#364853"/></g>
+<path class="leader" d="M392 60H373L354 42H302"/><text class="tag" x="300" y="28" text-anchor="end">PT-101 · ABS</text><text class="reading" x="300" y="52" text-anchor="end" data-sensor="pressure"></text>
+<rect x="596" y="78" width="9" height="27" fill="url(#pipe)"/><path d="M588 63h24v18h-24Z" fill="#b9c9ca" stroke="#4d6875"/><path class="leader" d="M613 71h15l18 -28h48"/><text class="tag" x="698" y="28">TT-101 · GAS</text><text class="reading" x="698" y="52" data-sensor="temperature"></text>
+<g data-side="in" class="stream"><path class="motion" d="M45 190H114M189 190h70" stroke="currentColor"/><use href="#direction" x="105" y="190"/><use href="#direction" x="245" y="190"/></g>
+<g data-side="out" class="stream"><path class="motion" d="M741 190h76M888 190h66" stroke="currentColor"/><use href="#direction" x="810" y="190"/><use href="#direction" x="945" y="190"/></g>
+<g data-cap hidden><rect x="735" y="179" width="18" height="22" fill="url(#pipe)"/><use href="#flange" x="755" y="190"/><path class="leader" d="M768 190h39l21 24"/><text x="831" y="222" class="tag">SEALED END</text></g>
+<text x="150" y="243" text-anchor="middle" class="tag in-ink">FV-101 · INLET</text><text x="150" y="265" text-anchor="middle" data-sensor="in_state"></text>
+<g data-exhaust-assembly><text x="851" y="243" text-anchor="middle" class="tag out-ink">FV-102 · $outlet</text><text x="851" y="265" text-anchor="middle" data-sensor="out_state"></text></g>
+<g data-heater hidden><rect x="452" y="267" width="94" height="15" rx="4" fill="#483423" stroke="#f2ba73"/><path d="M459 275h8l5 -4 7 8 7 -8 7 8 7 -8 7 8 6 -4h22" stroke="#ffc66f" stroke-width="2" fill="none"/><text x="500" y="301" text-anchor="middle" class="tag">EH-101</text></g>
+<path class="leader" d="M264 318v9m0 -4h474m0 -5v9"/><text class="tag" x="500" y="344" text-anchor="middle" data-dim></text>
+</svg></div>
+<div class="rig-stage" data-pane="piping" hidden>
+<svg viewBox="0 0 1000 352" role="img" aria-label="Process diagram showing the supply, metering valves, vessel, and sensor taps">
+<rect width="1000" height="352" fill="url(#grid)"/>
+<g stroke="#a4b8c0" stroke-width="3" fill="none"><path d="M65 183H391M610 183H938" data-pid-pipe/><rect x="391" y="130" width="219" height="106" rx="49"/>
+<path d="M465 130V94m80 36V94"/><circle cx="465" cy="71" r="23"/><circle cx="545" cy="71" r="23"/></g>
+<g text-anchor="middle"><text x="465" y="76">PT</text><text x="545" y="76">TT</text><text x="396" y="28" data-sensor="pressure"/><text x="596" y="28" data-sensor="temperature"/>
+<text x="501" y="180" class="reading">V-101</text><text x="501" y="205">$capacity · $gas</text>
+<text x="98" y="240">Supply</text><text x="98" y="264" class="tag" data-supply></text>
+<text x="906" y="264" class="tag" data-exhaust></text><text x="279" y="242">FV-101</text><text x="726" y="242" data-out-tag>FV-102</text><text x="906" y="240" data-out-end>Discharge</text></g>
+<defs><g id="symbol"><path d="M-19 -12l38 24v-24l-38 24Z" fill="#1e3542" stroke="currentColor" stroke-width="2.5"/><path d="M0 0v-24m-12 0h24" stroke="currentColor" stroke-width="3"/></g>
+</defs><use href="#symbol" x="279" y="183" color="#75e0cc"/><use href="#symbol" x="726" y="183" color="#efbf87" data-exhaust-assembly/>
+<g class="stream" data-side="in"><path class="motion" d="M65 183H254M304 183h80" stroke="currentColor"/><use href="#direction" x="228" y="183"/><use href="#direction" x="370" y="183"/></g>
+<g class="stream" data-side="out"><path class="motion" d="M613 183h85M750 183h182" stroke="currentColor"/><use href="#direction" x="681" y="183"/><use href="#direction" x="921" y="183"/></g>
+<g data-cap hidden><path d="M612 183h22m0 -12v24" stroke="#afc0c7" stroke-width="4"/></g>
+<g data-checks hidden fill="#172b35" stroke="#bdd2d5" stroke-width="2"><g transform="translate(156 183)"><rect x="-13" y="-11" width="26" height="22" stroke="none"/><path d="M-12 -9l18 9 -18 9Z m20 -1v-16"/></g><g transform="translate(847 183)"><rect x="-13" y="-11" width="26" height="22" stroke="none"/><path d="M-12 -9l18 9 -18 9Z m20 -1v-16"/></g></g>
+<g data-heater hidden><path d="M458 244h12l8 -8 9 16 10 -16 9 16 9 -16 8 8h14" fill="none" stroke="#ffc477" stroke-width="3"/><text x="501" y="281" text-anchor="middle">EH-101</text></g>
+</svg></div>
+<div data-pane="velocity" hidden>$field</div>
+<div class="rig-foot"><div class="rig-port" data-side="in"><b>INLET → VESSEL</b><output data-sensor="in_rate"></output><small data-sensor="in_state"></small></div>
+<div class="rig-port" data-side="out"><b data-out-title>VESSEL → OUTLET</b><output data-sensor="out_rate"></output><small data-sensor="out_state"></small></div></div>
+<div class="rig-inspect" role="group" aria-label="Inspect component"><span>Inspect</span><button type="button" data-inspect="tank" aria-pressed="true">V-101</button><button type="button" data-inspect="in">FV-101</button><button type="button" data-inspect="out">FV-102</button></div>
+<p class="rig-detail" data-detail></p>
+<script>
+(() => {
+ const rig=document.currentScript.closest('.rig'), panel=rig.closest('.tank-display'), cfg=$config;
+ let state=cfg.initial, selected='tank';
+ const flowFrames=$flow_frames;
+ const flowImage=rig.querySelector('[data-receiver-flow]');
+ const flowDetail=rig.querySelector('[data-flow-detail]');
+ const all=(s)=>Array.from(rig.querySelectorAll(s));
+ const set=(key,val)=>all('[data-sensor="'+key+'"]').forEach(e=>e.textContent=val);
+ const setHidden=(e,v)=>e.toggleAttribute('hidden',v);
+ const label=(side)=> {
+    const open=state[side+'_open'], rate=state[side+'_kg_s'];
+    if (cfg.cng && side==='out') return 'Sealed';
+    if (cfg.outlet==='Outlet leak' && side==='out' && rate>0) return 'Seat leakage';
+    if (!open) return '× Closed';
+    const position=open<1 ? Math.round(100*open)+'% open' : 'Open';
+    return state.standby ? position+' · Ready' : rate>0 ? position : position+' · No flow';
+ };
+ function describe(){
+    let description;
+    if(selected==='tank') description=cfg.gas+' · '+cfg.volume_l.toFixed(1)+' L internal volume · '+(cfg.cng?'Real-methane gas and wall heat balance. The cutaway shows modeled jet speed and local flow direction.':'Color shows local mean speed in m/s. Light streaks follow gas motion. The section models jet entrainment, wall return and outlet suction. Pressure and temperature are tank averages.');
+    else description=(selected==='in'?'Supply → vessel. ':'Vessel → discharge. ')+label(selected)+'. '+cfg.boundary;
+    rig.querySelector('[data-detail]').textContent=description;
+ }
+ function refresh(r){
+    state=r;
+    const slice=flowFrames[r.flow_index];
+    if (slice) {
+       flowImage.setAttribute('href',slice);
+       flowDetail.src=slice;
+    }
+    set('pressure',r.pressure);set('temperature',r.temperature);
+    for(const side of ['in','out']){
+       const q=r[side+'_kg_s'], open=r[side+'_open'];
+       all('.stream[data-side='+side+'] .motion, .stream[data-side='+side+'] > path.motion').forEach(p=>{
+          p.style.animationDuration=(2.4/(1+Math.sqrt(q/.005))).toFixed(2)+'s';
+       });
+       set(side+'_state',label(side));set(side+'_rate',(q>0 && q<.000005 ? '<0.01' : (q*1000).toFixed(2))+' g/s');
+       all('.stream[data-side='+side+']').forEach(g=>g.dataset.flow=q>0?'yes':'no');
+       rig.querySelector('[data-lift='+side+']').setAttribute('transform','translate(0,'+(-8*open)+')');
+    }
+    rig.querySelector('[data-needle]').setAttribute('transform','rotate('+(-125+250*r.dial_fraction)+' 0 -42)');
+    describe();
+ }
+ all('[data-view]').forEach(btn=>btn.addEventListener('click',()=>{
+    all('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==btn.dataset.view);
+    rig.querySelector('button[data-zoom]').hidden=btn.dataset.view==='velocity';
+    all('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+ }));
+ const zoom=rig.querySelector('button[data-zoom]');
+ zoom.addEventListener('click',()=>{
+    const on=rig.dataset.zoom!=='true';
+    rig.dataset.zoom=String(on);zoom.setAttribute('aria-pressed',String(on));
+    zoom.textContent=on?'Fit drawing':'Zoom +';
+ });
+ all('[data-part]').forEach(part=>part.addEventListener('click',()=>{
+    rig.querySelector('[data-inspect='+part.dataset.part+']').click();
+ }));
+ all('[data-inspect]').forEach(btn=>btn.addEventListener('click',()=>{
+    selected=btn.dataset.inspect;
+    all('[data-inspect]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+    describe();
+ }));
+ if(cfg.reservoirs){
+    rig.querySelector('[data-supply]').textContent=cfg.reservoirs[0];
+    rig.querySelector('[data-exhaust]').textContent=cfg.reservoirs[1];
+    if(!cfg.cng) rig.querySelector('[data-checks]').removeAttribute('hidden');
+ }
+ if(cfg.cng){
+    flowImage.setAttribute('hidden','');
+    rig.querySelector('[data-cng-window]').removeAttribute('hidden');
+    all('[data-exhaust-assembly]').forEach(e=>setHidden(e,true));
+    all('[data-cap]').forEach(e=>setHidden(e,false));
+    rig.querySelector('[data-inspect=out]').hidden=true;
+    rig.querySelector('[data-out-title]').textContent='END CONNECTION';
+    rig.querySelector('[data-out-tag]').textContent='Blind cap';
+    rig.querySelector('[data-out-end]').textContent='';
+    rig.querySelector('[data-pid-pipe]').setAttribute('d','M65 183H391');
+ }
+ if(cfg.heater!==null) all('[data-heater]').forEach(e=>{
+    setHidden(e,false);
+    e.style.opacity=cfg.heater>0?'1':'.55';
+    e.querySelector('text').textContent='EH-101 · '+cfg.heater.toFixed(2)+' kW';
+ });
+ rig.querySelector('[data-dim]').textContent=cfg.length.toFixed(2)+' m internal length  ·  Ø '+cfg.diameter.toFixed(2)+' m';
+ panel.addEventListener('tank-frame-change',e=>refresh(e.detail));
+ panel.addEventListener('tank-play-state',e=>rig.dataset.playing=e.detail);
+ refresh(state);
+})();
+</script></section>

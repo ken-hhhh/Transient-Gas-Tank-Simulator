@@ -2,9 +2,35 @@
 
 Transient thermodynamic analysis of an aerospace gas storage tank using Python.
 
+## Operating the receiver
+
+Start the app with `streamlit run app.py`. In **Free Play**, set the supply and
+discharge pressures and the valve openings, then run the simulation. **Apply
+valves & advance** carries the final gas state into the next interval so you can
+fill, isolate, and vent one vessel. **Prescribed mass flow** accepts inlet and
+outlet flow rates directly.
+
+**Equipment** shows valve position, flow direction, and the pressure and
+temperature instruments. **Piping diagram** traces the connections. Select a
+component to inspect it or zoom the drawing on smaller screens. **Flow detail** enlarges the receiver section at its physical aspect ratio.
+Color shows modeled mean speed in m/s. Streaks and direction arrows show the inlet
+jet, its near-wall return, and flow toward an open outlet. The field uses the
+simulated port mass flows and bulk density. At each axial section its net flux
+accounts for gas accumulating downstream. It assumes axisymmetry and responds
+quasi-steadily to valve changes. Turbulent fluctuations, jet startup and decay,
+and shocks lie outside this model. Pressure and temperature are tank averages.
+CNG uses its modeled jet and return-flow field in the receiver cutaway.
+
+In pressure-driven mode, flow is one-way through a 6 mm equivalent bore with
+a discharge coefficient of 0.72 and effective area proportional to the opening.
+The inlet and outlet use upstream gas properties and the compressible
+[isentropic mass-flow relation](https://www.grc.nasa.gov/www/k-12/airplane/mflchk.html).
+Run `python -m unittest verification_valves verification_cng_fill verification_receiver_flow` to check the
+flow regimes, balances, valve transitions, and CNG challenges.
+
 ## CNG Filling Challenge
 
-Run `streamlit run app.py` and select **CNG Filling Challenge**. Set the inlet
+In **Mission Mode**, select **CNG Filling Challenge**. Set the inlet
 mass flow, then run the fill and watch the tank. In Beginner, choose a flow that
 reaches the pressure target within 120 s and keeps peak gas temperature at 41 °C
 or below. Intermediate adds supply temperature. Advanced adds a pressure
