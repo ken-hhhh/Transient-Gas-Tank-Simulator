@@ -7,6 +7,7 @@ from receiver_flow import display_indices, receiver_frames
 from rig_physics import ValveBank
 from gas_properties import get_gas_properties
 from cng_fill import show_cng_fill_challenge
+from device_lab import show_device_lab
 from validation import supported_gases
 from visualization import plot_results
 from web_animation import create_tank_display
@@ -48,11 +49,16 @@ for key, default in {
 
 missions = ["CNG Filling Challenge", "Pressure Target Challenge", "Internal Energy Target Challenge",
             *mission.PRESSURE_SCENARIOS]
+initial_view = {"cng-fill": "Mission Mode", "devices": "Device Lab"}.get(st.query_params.get("view"), "Free Play")
 workspace = st.segmented_control(
-    "Workspace", ["Free Play", "Mission Mode"], required=True,
-    default="Mission Mode" if st.query_params.get("view") == "cng-fill" else "Free Play",
+    "Workspace", ["Free Play", "Mission Mode", "Device Lab"], required=True,
+    default=initial_view,
     key="workspace", label_visibility="collapsed",
 )
+if workspace == "Device Lab":
+    show_device_lab(st.session_state.mode_results.get("Free Play"))
+    st.stop()
+
 valves = None
 valve_mode = False
 if workspace == "Mission Mode":

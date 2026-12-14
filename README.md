@@ -28,6 +28,21 @@ The inlet and outlet use upstream gas properties and the compressible
 Run `python -m unittest verification_valves verification_cng_fill verification_receiver_flow` to check the
 flow regimes, balances, valve transitions, and CNG challenges.
 
+## Device Lab
+
+Select **Device Lab** to compare a turbine, converging nozzle, subsonic diffuser,
+and throttle. Set the inlet gas, absolute pressure, temperature, and mass flow.
+After a Free Play run, **Use last Free Play state** copies the final gas,
+pressure, and temperature. The device then runs at that fixed inlet state.
+
+The devices use steady, adiabatic energy balances. The turbine produces shaft
+work. The nozzle exchanges enthalpy for speed up to Mach 1. The diffuser slows
+the gas to recover static pressure. The throttle holds enthalpy constant and
+offers both an ideal-gas calculation and a CoolProp real-gas calculation.
+The nozzle and diffuser size the passage for the specified mass flow. Valve and
+rotor motion are illustrative. Run `python -m unittest verification_devices`
+to check the energy balances, sonic limit, and property calculations.
+
 ## CNG Filling Challenge
 
 In **Mission Mode**, select **CNG Filling Challenge**. Set the inlet
