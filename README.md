@@ -110,6 +110,13 @@ Over 10 s, total shaft work doubles from 53.70 to 107.40 kJ. Each kilogram
 still delivers 53.70 kJ. Changing **Operating time** alone changes total work
 while power stays constant.
 
+In **Throttle**, use the **−** and **+** buttons beside the handwheel or the
+slider below it. Each step moves the gate by 5% of its travel. At fixed inlet
+and outlet pressures, this simplified valve assumes flow scales linearly with
+the gap. With a full-open flow of 0.100 kg/s, 50% gives 0.050 kg/s. Closing
+the gate stops the stream. The pressure setting is independent of opening.
+Open `?view=devices&device=throttle` to go straight to the valve.
+
 ## CNG Filling Challenge
 
 In **Mission Mode**, select **CNG Filling Challenge**. Set the inlet

@@ -1,5 +1,8 @@
 """Conservation, critical pressure and real-gas checks for Device Lab."""
 
+import json
+import shutil
+import subprocess
 import unittest
 from dataclasses import replace
 
@@ -88,6 +91,40 @@ class DeviceVerification(unittest.TestCase):
             self.assertAlmostEqual(result.delta_h, 0, places=7)
             self.assertEqual(result.shaft_power, 0)
             self.assertGreater(result.delta_s, 0)
+
+    def test_valve_controls_are_only_on_the_throttle(self):
+        for kind in DEVICES:
+            view = render_device(kind, self.inlet, solve_device(kind, self.inlet),
+                                 {"pressure_ratio": 0.5, "real_gas": False})
+            for element in ("less", "more", "opening", "gate", "gap", "flow"):
+                self.assertEqual(f'id="{element}"' in view, kind == "Throttle")
+            if kind == "Throttle":
+                self.assertIn('min="0" max="100" step="5" value="50"', view)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is needed for the browser model test")
+    def test_valve_gap_and_flow_follow_opening(self):
+        view = render_device("Throttle", self.inlet, solve_device("Throttle", self.inlet),
+                             {"real_gas": False})
+        # Run the same function used by the handwheel buttons and slider.
+        model = view[view.index("function valveState("):view.index("function setupValve(")]
+        script = model + """
+            for (let pct=0; pct<=100; pct+=5) {
+                const {gap, flow, profile}=valveState(pct, 0.25);
+                const slot=profile.filter(([x])=>x>=378 && x<=522);
+                console.log(JSON.stringify([pct, gap, flow, profile.length,
+                    slot.map(([x,r])=>2*r)]));
+            }
+        """
+        run = subprocess.run(["node"], input=script, text=True, capture_output=True, check=True)
+        rows = [json.loads(line) for line in run.stdout.splitlines()]
+        self.assertEqual(len(rows), 21)
+        for pct, gap, flow, count, heights in rows:
+            self.assertAlmostEqual(gap, 108 * pct / 100)
+            self.assertAlmostEqual(flow, 0.25 * pct / 100)
+            self.assertEqual(count > 0, pct > 0)
+            self.assertEqual(bool(heights), pct > 0)
+            for height in heights:
+                self.assertAlmostEqual(height, gap)
 
     def test_invalid_and_two_phase_inputs(self):
         with self.assertRaises(ValueError):

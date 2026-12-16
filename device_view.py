@@ -7,7 +7,7 @@ from pathlib import Path
 from string import Template
 
 
-_TEMPLATE = Template(Path(__file__).with_name("device_view.html").read_text(encoding="utf-8"))
+_ASSETS = Path(__file__).parent
 
 
 def _duct(stations):
@@ -39,10 +39,9 @@ def _cutaway(kind, result):
         return ("M10 106H175C330 106 475 62 668 62H890V238H668C475 238 330 194 175 194H10Z",
                 '<use href="#turbine"/>', [(10,44,1), (175,44,1), (350,56,1),
                                           (530,80,1), (668,88,1), (890,88,1)])
-    return ("M10 106H314C378 106 388 136 450 136S522 106 586 106H890V194H586"
-            "C522 194 512 164 450 164S378 194 314 194H10Z",
-            '<use href="#throttle"/>', [(10,44,1), (314,44,1), (375,35,1.3), (415,19,2.3),
-                                       (450,14,3), (485,19,2.3), (525,35,1.3), (586,44,1), (890,44,1)])
+    # The browser adjusts the gate and streamline profile together on each click.
+    return ("M10 138H890V246H10Z",
+            (_ASSETS / "throttle.svg").read_text(encoding="utf-8"), [])
 
 
 def _output(value):
@@ -92,15 +91,34 @@ def render_device(kind, inlet, result, options, *, operating_time=10):
                       f'<dd>{_output(work_kj)} <small>kJ</small></dd></dl>')
     first = result.stations[0] if result.stations else None
     last = result.stations[-1] if result.stations else None
-    label = {"Turbine": "Shaft power output", "Throttle": "Constant enthalpy",
+    label = {"Turbine": "Shaft power output", "Throttle": "",
              "Nozzle": "Sonic exit" if result.choked else "Subsonic expansion",
              "Diffuser": "Pressure recovery"}[kind]
-    if first:
+    status = f"{inlet.mass_flow:.3f} kg/s · Steady flow"
+    controls = flow_reading = ""
+    if kind == "Throttle":
+        status = '<span id="status">Constant enthalpy</span>'
+        flow_reading = ('<dl class="rate"><dt>Mass flow</dt>'
+                        '<dd><span id="flow"></span> <small>kg/s</small></dd></dl>')
+        controls = (
+            '<button type="button" id="less" aria-label="Decrease valve opening by 5%" '
+            'title="Close by 5%">−</button>'
+            '<button type="button" id="more" aria-label="Increase valve opening by 5%" '
+            'title="Open by 5%">+</button>'
+        )
+        caption = (
+            '<div class="adjust"><label for="opening">Valve opening</label>'
+            '<input type="range" id="opening" min="0" max="100" step="5" value="50">'
+            '<output for="opening" id="percent">50%</output></div>'
+        )
+    elif first:
         caption = f"Flow area {first.area_cm2:.3g} → {last.area_cm2:.3g} cm² · Motion scaled to local speed"
     else:
         caption = "Illustrative flow path · Motion shown at reduced speed"
-    return _TEMPLATE.substitute(
-        kind=escape(kind), gas=escape(inlet.gas), mass_flow=f"{inlet.mass_flow:.3f}",
+    template = Template((_ASSETS / "device_view.html").read_text(encoding="utf-8"))
+    return template.substitute(
+        kind=escape(kind), gas=escape(inlet.gas), status=status, flow_reading=flow_reading,
+        controls=controls, capacity=json.dumps(inlet.mass_flow),
         model="Real gas" if options.get("real_gas") else "Ideal gas",
         shape=shape, equipment=equipment, profile=json.dumps(profile), label=label,
         duct=json.dumps(bool(result.stations)),

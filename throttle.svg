@@ -1,0 +1,63 @@
+<g id="throttle">
+  <defs>
+    <linearGradient id="gateSteel">
+      <stop stop-color="#476474"/><stop offset=".08" stop-color="#a5c1cb"/>
+      <stop offset=".21" stop-color="#f0f7f9"/><stop offset=".55" stop-color="#8ea8b5"/>
+      <stop offset=".84" stop-color="#628090"/><stop offset="1" stop-color="#c4dce1"/>
+    </linearGradient>
+    <pattern id="threads" width="26" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 6L26 0" stroke="#143548" stroke-width="2"/>
+    </pattern>
+    <clipPath id="gateGuide"><path d="M377 112H523V246H377Z"/></clipPath>
+    <g id="pipeEnd">
+      <path d="M10 116H243V138H10ZM10 246H243V268H10Z" fill="url(#metal)" stroke="#c1d3df"/>
+      <path d="M185 116H250V138H185ZM185 246H250V268H185Z" fill="url(#bronze)" stroke="#ebc38c"/>
+      <use href="#flange" x="130" y="127"/><use href="#flange" x="130" y="257"/>
+      <use href="#flange" x="238" y="127"/><use href="#flange" x="238" y="257"/>
+    </g>
+    <g id="spoke">
+      <path d="M0 0H86" stroke="#6fedd0" stroke-width="8" stroke-linecap="round"/>
+      <path d="M10 -2H85" stroke="#ccfff3" stroke-width="2"/>
+    </g>
+  </defs>
+  <use href="#pipeEnd"/><use href="#pipeEnd" transform="translate(900 0) scale(-1 1)"/>
+  <!-- The bottom seat stays fixed. The 108-unit clear height is the full valve travel. -->
+  <g fill="url(#bronze)" stroke="#e3b46b" stroke-width="2">
+    <path d="M250 116H303Q325 116 343 101H557Q575 116 597 116H650V138H250Z"/>
+    <path d="M250 246H650V268H566L540 282H360L334 268H250Z"/>
+    <path d="M349 101L377 75H523L551 101Z"/>
+  </g>
+  <rect x="374" y="246" width="152" height="16" rx="2" fill="url(#metal)" stroke="#daedf3"/>
+  <path d="M385 267H515" stroke="#5c3e25" stroke-width="3"/>
+  <rect x="439" y="38" width="22" height="53" fill="url(#gateSteel)" stroke="#bad3db"/>
+  <rect x="439" y="38" width="22" height="42" fill="url(#threads)"/>
+  <rect x="363" y="73" width="174" height="12" rx="3" fill="url(#metal)" stroke="#cadde2"/>
+  <rect x="336" y="97" width="228" height="15" rx="3" fill="url(#metal)" stroke="#cadde2"/>
+  <use href="#flange" x="356" y="104"/><use href="#flange" x="544" y="104"/>
+  <ellipse cx="450" cy="44" rx="87" ry="22" fill="#102431" stroke="#237f77" stroke-width="9"/>
+  <g transform="translate(450 39) scale(1 .26)">
+    <g id="spokes">
+      <use href="#spoke"/><use href="#spoke" transform="rotate(60)"/>
+      <use href="#spoke" transform="rotate(120)"/><use href="#spoke" transform="rotate(180)"/>
+      <use href="#spoke" transform="rotate(240)"/><use href="#spoke" transform="rotate(300)"/>
+    </g>
+  </g>
+  <ellipse cx="450" cy="39" rx="87" ry="22" fill="none" stroke="#74eacf" stroke-width="7"/>
+  <ellipse cx="450" cy="39" rx="14" ry="7" fill="url(#metal)" stroke="#e3f2f9"/>
+  <g clip-path="url(#gateGuide)">
+    <rect id="gap" x="378" y="192" width="144" height="54" fill="#57f7d2" opacity=".17"/>
+    <g id="gate" transform="translate(0 54)">
+      <rect x="378" y="4" width="144" height="134" fill="url(#gateSteel)" stroke="#d3e2ec" stroke-width="2"/>
+      <path d="M390 10V120H510V10M401 120V23M499 120V23" fill="none" stroke="#3d566b" stroke-width="3"/>
+      <path d="M378 123H522V138H378Z" fill="url(#metal)" stroke="#384e5d" stroke-width="2"/>
+      <path d="M379 136H521" stroke="#ffce79" stroke-width="4"/>
+    </g>
+  </g>
+  <path d="M360 138H376M367 165H376M360 192H376M367 219H376M360 246H376"
+        stroke="#d8e7ee" stroke-width="3" stroke-linecap="round"/>
+  <path id="pointer" transform="translate(0 54)" d="M376 138L354 128V148Z" fill="#ffd17f" stroke="#4e3117" stroke-width="1.5"/>
+  <g id="shutMark" visibility="hidden" stroke="#ff9b8d">
+    <circle cx="450" cy="192" r="27" fill="#38232b" stroke-width="3"/>
+    <path d="M439 181L461 203M461 181L439 203" fill="none" stroke-linecap="round" stroke-width="7"/>
+  </g>
+</g>

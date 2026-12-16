@@ -37,8 +37,12 @@ def inlet_controls(last_run, settings):
     gas = st.selectbox("Gas", gases, key="lab_gas")
     pressure = st.number_input("Inlet pressure [kPa abs]", 10., 20000., step=25., key="lab_pressure")
     temperature = st.number_input("Inlet temperature [K]", 250., 900., step=5., key="lab_temperature")
-    mass_flow = st.number_input("Mass flow [kg/s]", 0.001, 5., settings["mass_flow"],
-                                step=0.01, format="%.3f", key="lab_mass_flow")
+    throttle = settings["device"] == "Throttle"
+    mass_flow = st.number_input(
+        "Full-open flow [kg/s]" if throttle else "Mass flow [kg/s]",
+        0.001, 5., settings["mass_flow"], step=0.01, format="%.3f", key="lab_mass_flow",
+        help="Flow at 100% opening for the selected inlet and outlet pressures." if throttle else None,
+    )
     settings.update(gas=gas, pressure=pressure, temperature=temperature, mass_flow=mass_flow)
     return Inlet(gas, pressure, temperature, mass_flow)
 
@@ -82,7 +86,14 @@ def show_balance(kind, inlet, result, real_gas):
         work = result.shaft_power / inlet.mass_flow
         st.write(f"Enthalpy change {result.delta_h:+.3f} kJ/kg, kinetic energy change "
                  f"{result.delta_ke:+.3f} kJ/kg, specific shaft work {work:.3f} kJ/kg.")
-        st.write(f"Entropy generation rate {max(0., result.delta_s) * inlet.mass_flow * 1000:.3f} W/K.")
+        reference = " at full opening" if kind == "Throttle" else ""
+        st.write(f"Entropy generation rate{reference} {max(0., result.delta_s) * inlet.mass_flow * 1000:.3f} W/K.")
+        if kind == "Throttle":
+            st.latex(r"\dot m = \frac{\text{opening (\%)}}{100}\,\dot m_{\rm full}, \qquad h_2=h_1")
+            st.write("The model assumes a linear valve at fixed inlet and outlet pressures. "
+                     "The full-open flow is specified for those conditions. The gap, mass flow and "
+                     "entropy generation rate scale with opening. The per-kilogram values apply only "
+                     "while gas is flowing.")
         if real_gas:
             st.write("CoolProp calculates the outlet state at the specified pressure and inlet enthalpy.")
         else:
@@ -112,8 +123,10 @@ def show_balance(kind, inlet, result, real_gas):
 
 def show_device_lab(last_run):
     # Keep controls when Streamlit removes widgets for a different device.
+    initial = st.query_params.get("device", "").capitalize()
     settings = st.session_state.setdefault("lab_settings", dict(
-        device="Turbine", gas="Air", pressure=500., temperature=350., mass_flow=0.1,
+        device=initial if initial in DEVICES else "Turbine",
+        gas="Air", pressure=500., temperature=350., mass_flow=0.1,
         ratio=50, turbine_eff=85, throttle_model="Ideal gas", nozzle_mach=0.15,
         diffuser_mach=0.75, exit_speed=35, diffuser_eff=85,
     ))
@@ -124,7 +137,11 @@ def show_device_lab(last_run):
         st.header("Device inlet")
         inlet = inlet_controls(last_run, settings)
         device_controls(kind, settings, inlet)
-        st.caption("Changes update immediately. The inlet stays fixed during each experiment.")
+        if kind == "Throttle":
+            st.caption("Use − and + beside the valve to change the opening in 5% steps. "
+                       "The outlet pressure is set separately.")
+        else:
+            st.caption("Changes update immediately. The inlet stays fixed during each experiment.")
     try:
         options = device_settings(kind, settings)
         result = solve_device(kind, inlet, **options)
@@ -133,8 +150,11 @@ def show_device_lab(last_run):
         return
 
     view = render_device(kind, inlet, result, options, operating_time=settings.get("operating_time"))
-    st.iframe(view, alt=f"{kind} flow and inlet and outlet states")
+    st.iframe(view, alt="Throttle valve controls, flow and gas states" if kind == "Throttle"
+              else f"{kind} flow and inlet and outlet states")
     with st.expander("Compare all four devices at this inlet"):
+        if kind == "Throttle":
+            st.caption(f"All four devices use the full-open reference flow of {inlet.mass_flow:.3f} kg/s here.")
         st.caption("The turbine and throttle share the outlet pressure setting. The nozzle uses it as "
                    "back pressure. The diffuser calculates its outlet pressure from the speed reduction.")
         rows = ["| Device | Outlet [kPa abs] | Outlet [K] | Δh [kJ/kg] | ΔKE [kJ/kg] | Shaft power [kW] |",
