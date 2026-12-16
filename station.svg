@@ -1,0 +1,122 @@
+<svg class="cover-art" viewBox="0 0 780 710" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+ <linearGradient id="issSilver" x2="0" y2="1"><stop stop-color="#b1c7f4"/><stop offset=".12" stop-color="#fff"/><stop offset=".32" stop-color="#e2edff"/><stop offset=".6" stop-color="#7799c5"/><stop offset=".79" stop-color="#415585"/><stop offset=".94" stop-color="#34426d"/><stop offset="1" stop-color="#7199cc"/></linearGradient>
+ <linearGradient id="issBlue" x2="0" y2="1"><stop stop-color="#82cbff"/><stop offset=".21" stop-color="#387cdd"/><stop offset=".7" stop-color="#193881"/><stop offset="1" stop-color="#061f55"/></linearGradient>
+ <linearGradient id="issGold" x2="0" y2="1"><stop stop-color="#fff7aa"/><stop offset=".4" stop-color="#ffc03d"/><stop offset=".75" stop-color="#cf5020"/><stop offset="1" stop-color="#813139"/></linearGradient>
+ <linearGradient id="arrayTint" x1=".1" y1=".05" x2=".8" y2="1"><stop stop-color="#f1973877"/><stop offset=".36" stop-color="#55265e55"/><stop offset=".78" stop-color="#2c427677"/><stop offset="1" stop-color="#e6944755"/></linearGradient>
+ <linearGradient id="suit" x1=".1" y1=".1" x2=".74" y2=".9"><stop stop-color="#fff"/><stop offset=".44" stop-color="#e3efff"/><stop offset=".66" stop-color="#96b9e3"/><stop offset=".92" stop-color="#5d79b2"/><stop offset="1" stop-color="#c6edff"/></linearGradient>
+ <linearGradient id="rescueOrange" x1="0" y1="0" x2=".42" y2=".9"><stop stop-color="#fff47e"/><stop offset=".24" stop-color="#ffb528"/><stop offset=".62" stop-color="#fb6725"/><stop offset="1" stop-color="#b53324"/></linearGradient>
+ <linearGradient id="flightTeal" x2="0" y2="1"><stop stop-color="#6bfce5"/><stop offset=".48" stop-color="#03b7bf"/><stop offset="1" stop-color="#097a9f"/></linearGradient>
+ <radialGradient id="signal"><stop stop-color="#fff"/><stop offset=".12" stop-color="#fff"/><stop offset=".26" stop-color="#ff7a35"/><stop offset="1" stop-color="#ff4e2600"/></radialGradient>
+ <pattern id="tiles" width="10" height="8" patternUnits="userSpaceOnUse">
+  <rect width="10" height="8" fill="#241e4e"/><rect x=".6" y=".6" width="8.8" height="6.8" fill="#522a3e" stroke="#cf732a" stroke-width=".65"/>
+  <path d="M1 2H9M1 4H9M1 6H9" stroke="#ff9d46" stroke-width=".35"/>
+ </pattern>
+ <pattern id="radiator" width="30" height="13" patternUnits="userSpaceOnUse"><rect width="30" height="13" fill="url(#issSilver)"/><path d="M2 0V13M27 0V13" stroke="#566ea0" stroke-width="1.3"/></pattern>
+ <pattern id="bridge" width="22" height="16" patternUnits="userSpaceOnUse"><path d="M0 16L11 0 22 16M0 0V16" fill="none" stroke="#b7d9fd" stroke-width="2.7"/></pattern>
+ <g id="wing">
+  <path d="M-5 5V-157H5V5Z" fill="url(#issSilver)" stroke="#17204d" stroke-width="1.5"/>
+  <rect x="-40" y="-156" width="80" height="134" rx="2" fill="#311940" stroke="#0b1445" stroke-width="4"/>
+  <path id="cellsPanel" d="M-40 -156H-3V-23H-40ZM3 -156H40V-23H3Z" stroke="#ffd271" stroke-width="1.7" fill="url(#tiles)"/>
+  <use href="#cellsPanel" fill="url(#arrayTint)" opacity=".2"/>
+  <path d="M-39 -155H39V-24H-39Z" fill="url(#arrayTint)"/>
+  <path d="M0 -154V-13M-39 -114H39M-39 -69H39" stroke="#f7ba5f" stroke-width="1.5"/>
+  <path d="M-40 -21L-7 -9H6L40 -21" fill="none" stroke="#92bcea" stroke-width="2"/>
+  <rect x="-10" y="-15" width="20" height="22" fill="url(#issSilver)" rx="4" stroke="#121f49" stroke-width="1.8"/>
+  <path d="M-40 -156H40" stroke="#fff6c5" stroke-width="2"/>
+ </g>
+ <g id="double"><use href="#wing"/><use href="#wing" transform="scale(1 -1)"/></g>
+ <g id="module" stroke="#162450" stroke-width="2">
+   <rect x="-42" y="-18" width="84" height="36" rx="7" fill="url(#issSilver)"/>
+   <ellipse cx="38" rx="6" ry="16" fill="#7293c2"/><ellipse cx="39" rx="4" ry="10" fill="#182f5a"/>
+   <path d="M-35 -16V16M24 -16V16" stroke="#6a80ae" stroke-width="4"/>
+   <path d="M-18 -16V16M18 -16V16" stroke="#d3e6fd" stroke-width="2"/>
+   <rect x="-12" y="-6" width="20" height="8" fill="#214173" rx="2"/>
+   <path d="M-9 -3H4" stroke="#6ffcff" stroke-width="2"/>
+ </g>
+ <g id="arraySide">
+   <rect x="20" y="-10" width="317" height="20" fill="#223568" stroke="#182045" stroke-width="4"/>
+   <rect x="20" y="-8" width="317" height="16" fill="url(#bridge)"/>
+   <path d="M25 -10H337M25 9H337" stroke="#9ebae5" stroke-width="4"/>
+   <path d="M25 -12H337" stroke="white" stroke-width="2"/>
+   <rect x="102" y="-116" width="38" height="212" rx="2" fill="url(#radiator)" stroke="#1c2351" stroke-width="2"/>
+   <rect x="105" y="-12" width="33" height="24" fill="url(#issBlue)"/>
+   <use href="#double" transform="translate(204)"/>
+   <use href="#double" transform="translate(301)"/>
+   <use href="#module" transform="translate(78 4) scale(.6 .77)"/>
+   <path d="M160 -24L177 -43 194 -23M253 -11V-27" stroke="#bbcdef" fill="none" stroke-width="3"/>
+   <path d="M238 -29Q252 -17 268 -29" fill="#fff" stroke="#7999c7" stroke-width="3"/>
+   <circle class="beacon" cx="331" cy="-2" r="12" fill="url(#signal)"/>
+ </g>
+ <g id="boot" stroke="#0d1d45" stroke-width="4">
+  <path d="M-22 0Q-35 28 -27 45L-25 74H22L28 24Q28 4 18 0Z" fill="url(#suit)"/>
+  <path d="M-27 36Q0 48 25 37L24 54Q0 63 -27 53Z" fill="url(#rescueOrange)" stroke-width="2"/>
+  <path d="M-25 64L20 64 29 88Q32 98 17 101L-18 103Q-38 97 -32 83Z" fill="url(#suit)"/>
+  <ellipse cy="93" rx="32" ry="17" fill="#415886"/>
+  <path d="M-18 85L0 92 18 85M-17 95L0 102 18 95" fill="none" stroke="#9fbbdb" stroke-width="4"/>
+ </g>
+</defs>
+<g class="orbiting">
+ <g transform="translate(413 240) rotate(-20) skewX(7) scale(.93 .86)">
+  <use href="#arraySide"/><use href="#arraySide" transform="scale(-1 1)"/>
+  <g transform="rotate(79)">
+   <use href="#module" x="-116"/>
+   <rect x="-63" y="-16" width="115" height="32" fill="url(#issGold)" stroke="#27244b" stroke-width="3"/>
+   <use href="#module" transform="translate(-54 0) scale(1.1 1.34)"/>
+   <use href="#module" transform="translate(45) scale(1.2 1.48)"/>
+   <use href="#module" transform="translate(125) scale(.9 1.17)"/>
+   <rect x="163" y="-13" width="10" height="26" fill="url(#issGold)"/>
+   <path d="M171 -12L201 -25V25L171 12Z" fill="url(#issSilver)" stroke="#142853" stroke-width="3"/>
+   <ellipse cx="201" rx="7" ry="24" fill="#324c83" stroke="#99bef4" stroke-width="3"/>
+   <path d="M-155 -15L-191 -6V6L-155 16Z" fill="url(#issBlue)" stroke="#152344" stroke-width="2"/>
+   <path d="M-130 -20V-50M-130 20V50" stroke="white" stroke-width="3"/>
+   <rect x="-142" y="-111" width="24" height="70" fill="url(#issBlue)" stroke="#bfdcff" stroke-width="2"/>
+   <rect x="-142" y="41" width="24" height="70" fill="url(#issBlue)" stroke="#bfdcff" stroke-width="2"/>
+  </g>
+  <use href="#module" transform="translate(-66 62) scale(1.24 .98)"/>
+  <use href="#module" transform="translate(42 62)"/>
+  <use href="#module" transform="translate(-7) scale(1.42 1.24)"/>
+  <path d="M-42 -10L-79 -61 -120 -69 -151 -49" stroke="#203163" stroke-width="13" fill="none"/>
+  <path d="M-42 -10L-79 -61 -120 -69 -151 -49" stroke="#e1edff" stroke-width="7" fill="none"/>
+  <circle cx="-79" cy="-61" r="8" stroke="#14234d" stroke-width="2" fill="url(#issSilver)"/>
+  <circle cx="-122" cy="-69" r="8" stroke="#14234d" stroke-width="2" fill="url(#issGold)"/>
+  <path d="M42 -4L59 -32 57 -76" stroke="#739dd0" stroke-width="5" fill="none"/>
+  <path d="M36 -78Q50 -43 82 -87Z" fill="url(#issSilver)" stroke="#7895cc" stroke-width="2"/>
+  <circle class="beacon" cy="74" cx="71" r="22" fill="url(#signal)"/>
+ </g>
+</g>
+<!-- Suit tether -->
+<path d="M482 271C651 268 745 362 727 478S571 633 554 535" fill="none" stroke="#132758" stroke-width="11"/>
+<path d="M482 271C651 268 745 362 727 478S571 633 554 535" fill="none" stroke="#a8cdf2" stroke-width="5"/>
+<g class="floating">
+<g transform="translate(483 436) rotate(19) scale(1.06)" stroke="#10214b" stroke-width="4" stroke-linejoin="round">
+ <rect x="-52" y="8" width="140" height="142" rx="23" fill="url(#rescueOrange)"/>
+ <rect x="61" y="25" width="32" height="106" rx="13" fill="url(#issSilver)"/>
+ <path d="M66 60H91M66 95H91" stroke="#355893" stroke-width="9"/>
+ <use href="#boot" transform="translate(37 123) rotate(-19)"/>
+ <use href="#boot" transform="translate(-26 120) rotate(29)"/>
+ <rect x="-65" y="4" width="133" height="146" rx="48" fill="url(#suit)"/>
+ <path d="M-61 109Q6 126 63 107V126Q2 146 -59 126Z" fill="#314a7e"/>
+ <rect x="-11" y="115" width="28" height="22" rx="4" fill="url(#suit)"/>
+ <path d="M56 46Q87 42 124 77Q136 92 119 112T49 91" fill="url(#suit)"/>
+ <path d="M91 58L76 104L95 112L108 68Z" fill="url(#rescueOrange)" stroke-width="2"/>
+ <path d="M119 81Q141 70 155 87L165 109Q166 125 154 123Q150 135 136 128Q123 135 109 115L104 109Q97 93 119 81Z" fill="url(#suit)"/>
+ <path d="M143 101L154 123M129 107L136 128" fill="none" stroke-width="3"/>
+ <g transform="translate(-51 64) rotate(-8)">
+  <path d="M-6 24Q-72 20 -85 -40L-41 -56Q-24 -26 1 -22" fill="url(#suit)"/>
+  <path d="M-81 -28L-39 -46L-28 -28L-71 -8Z" fill="url(#rescueOrange)" stroke-width="2"/>
+  <path d="M-41 -52Q-33 -92 -49 -88L-60 -72L-70 -101Q-77 -115 -86 -104L-85 -94Q-99 -119 -106 -98L-99 -82Q-120 -97 -116 -77L-108 -59Q-122 -65 -117 -47Q-108 -26 -80 -31Z" fill="url(#suit)"/>
+  <path d="M-85 -94L-76 -73M-99 -82L-90 -66M-108 -59L-102 -52M-60 -72L-67 -56" stroke-width="3" fill="none" stroke-linecap="round"/>
+ </g>
+ <rect x="-43" y="52" width="88" height="55" rx="9" fill="url(#suit)"/>
+ <circle cx="-23" cy="94" r="5" stroke-width="2" fill="#ff692c"/><circle cx="-8" cy="94" r="5" stroke-width="2" fill="#ffde62"/>
+ <path d="M9 94H28" stroke-width="5"/>
+ <path d="M-60 56L-46 64V101L-57 94ZM60 56L48 65V101L59 96Z" fill="url(#flightTeal)" stroke-width="2"/>
+ <rect x="-31" y="61" width="64" height="24" rx="5" fill="#102853" stroke-width="2"/>
+ <text x="1" y="80" font-size="19" font-family="Segoe UI, sans-serif" font-weight="900" letter-spacing="2" text-anchor="middle" fill="#a1fff2" stroke="none">KEN</text>
+ <ellipse cx="0" cy="32" rx="63" ry="20" fill="url(#issSilver)"/>
+ <path d="M63 -50L73 -112" stroke-width="8"/><path d="M63 -50L73 -112" stroke="#b2e1ff" stroke-width="4"/>
+ <circle cx="73" cy="-112" r="6" fill="#ff7246"/><circle class="beacon" cx="73" cy="-112" r="24" fill="url(#signal)" stroke="none"/>
+ <use href="#kenHelmet"/>
+</g></g>
+</svg>

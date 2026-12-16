@@ -1,46 +1,51 @@
-"""Responsive tank display with Plotly for the vessel and HTML for its instruments."""
+"""Responsive playback for the receiver and CNG filling challenges."""
 
 import json
+from html import escape
 from itertools import accumulate
+from pathlib import Path
+
 from receiver_flow import receiver_frames, display_indices
 from rig_view import render_rig, port_state
-from html import escape
-
-import plotly.graph_objects as go
 from tank_instruments import INSTRUMENT_STYLE, render_instrument
 
 
-def _history_chart(times, pressures, temperatures, indices):
-    x = [times[i] for i in indices]
-    p = [pressures[i] for i in indices]
-    t = [temperatures[i] for i in indices]
+def result_charts(histories):
+    """Draw the four result plots at screen resolution without starting Matplotlib."""
+    times, *series = histories
+    plots = []
+    step = max(1, len(times) // 400)
+    labels = ("Mass (kg)", "Internal energy (kJ)", "Temperature (K)", "Pressure (kPa)")
+    for label, values in zip(labels, series):
+        lo, hi = min(values), max(values)
+        pad = max((hi-lo)*0.08, abs(lo)*0.001, 1e-6)
+        lo, hi = lo-pad, hi+pad
+        # Include both extremes of each bucket to preserve narrow peaks.
+        indices = {0, len(times)-1}
+        for i in range(0, len(times), step):
+            window = range(i, min(i+step, len(times)))
+            indices.update((min(window, key=values.__getitem__), max(window, key=values.__getitem__)))
+        end = times[-1] or 1
+        points = " ".join(f"{77+336*times[j]/end:.2f},{36+138*(hi-values[j])/(hi-lo):.2f}"
+                          for j in sorted(indices))
+        ticks = []
+        for i in range(5):
+            x, y = 77+84*i, 36+34.5*i
+            ticks.append(f'<path stroke="currentColor" opacity=".15" d="M77 {y}h336 M{x} 36v138"/>'
+                         f'<text x="{x}" y="193" text-anchor="middle">{i*end/4:.3g}</text>'
+                         f'<text x="69" y="{y+4}" text-anchor="end">{hi-i*(hi-lo)/4:.5g}</text>')
+        plots.append(f'<svg viewBox="0 0 446 226" role="img" aria-label="{label} versus time" '
+                     f'style="width:100%;font:12px system-ui;fill:currentColor">'
+                     f'<text x="77" y="19" font-size="15" font-weight="600">{label}</text>'
+                     f'{"".join(ticks)}<text x="245" y="218" text-anchor="middle">Time (s)</text>'
+                     f'<polyline points="{points}" fill="none" stroke="#299f90" stroke-width="2.5"/></svg>')
+    return ('<style>body{margin:0;background:#0a1824;color:#d5e7ef}'
+            '.tank-display{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:10px}'
+            '@media(max-width:680px){.tank-display{grid-template-columns:1fr}}</style>'
+            '<div class="tank-display">' + "".join(plots) + "</div>" + _IFRAME_SIZE_SCRIPT)
 
-    def traces(count):
-        return [
-            go.Scatter(name=label, x=x[:count], y=values[:count], yaxis=axis,
-                       mode="lines+markers" if count == 1 else "lines",
-                       marker=dict(size=4), line=dict(color=color, width=2.4))
-            for label, values, axis, color in (
-                ("Pressure", p, "y", "#79e4ca"), ("Temperature", t, "y2", "#ffc48a"))
-        ]
 
-    def axis(values, unit, color):
-        low, high = min(values), max(values)
-        margin = max((high-low)*0.1, abs(low)*0.015, 1.0)
-        return dict(title=unit, range=[low-margin, high+margin], fixedrange=True,
-                    color=color, gridcolor="#2c3f4c")
-
-    fig = go.Figure(data=traces(1))
-    fig.update_layout(
-        height=192, margin=dict(t=12, b=41, l=58, r=62),
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="#adbeca",size=11), showlegend=False, hovermode="x unified",
-        xaxis=dict(title="Simulation time (s)", range=[x[0], x[-1] if x[-1] > x[0] else x[0]+1], fixedrange=True, gridcolor="#263b47"),
-        yaxis=axis(p, "Pressure (kPa)", "#79e4ca"),
-        yaxis2=dict(**axis(t, "Temperature (K)", "#ffc48a"), overlaying="y", side="right", showgrid=False),
-    )
-    fig.frames = [go.Frame(name=str(i), data=traces(n+1), traces=[0,1]) for n,i in enumerate(indices)]
-    return fig
+_TREND_DRIVER = Path(__file__).with_name("tank_trends.js").read_text(encoding="utf-8")
 
 
 TANK_DISPLAY_STYLE = """
@@ -147,119 +152,35 @@ _IFRAME_SIZE_SCRIPT = """
 """
 
 
-_PLAYBACK_SCRIPT = """
-function bindTankPlayback() {
-    const graph = document.getElementById("{plot_id}");
-    const panel = graph.closest(".tank-display");
-    const timeline = panel.querySelector("input[type=range]");
-    const playButton = panel.querySelector('[data-control="play"]');
-    const pauseButton = panel.querySelector('[data-control="pause"]');
-    const score = panel.querySelector(".tank-score");
-    const instrument = panel.querySelector(".tank-instrument");
-    const frameIndices = new Map(frameReadings.map((reading, index) => [reading.frame, index]));
-    const fields = [...panel.querySelectorAll("[data-reading]")];
-    let activeFrame = 0;
-    let playbackRequest = 0;
-
-    function showFrame(index) {
-        activeFrame = index;
-        const reading = frameReadings[index];
-        timeline.value = index;
-        timeline.setAttribute("aria-valuetext", reading.time);
-        for (const field of fields) {
-            field.textContent = reading[field.dataset.reading];
-        }
-        if (score) score.dataset.status = reading.status;
-        panel.dispatchEvent(new CustomEvent("tank-frame-change", {detail: reading}));
-        if (instrument) {
-            instrument.dataset.state = reading.instrument_state;
-            instrument.style.setProperty("--meter-level", reading.instrument_percent + "%");
-            instrument.style.setProperty("--meter-angle", reading.instrument_angle + "deg");
-            instrument.style.setProperty("--meter-fraction", reading.instrument_fraction);
-        }
-    }
-
-    function setPlaying(playing) {
-        playButton.disabled = playing;
-        panel.dispatchEvent(new CustomEvent("tank-play-state", {detail: playing}));
-        pauseButton.disabled = !playing;
-        playButton.textContent = !playing && activeFrame === frameReadings.length - 1 ? "Replay" : "Play";
-    }
-
-    function animate(frameNames, delay) {
-        return Plotly.animate(graph, frameNames, {
-            mode: "immediate", transition: {duration: 0},
-            frame: {duration: delay, redraw: true}
-        });
-    }
-
-    function play() {
-        const request = ++playbackRequest;
-        const start = activeFrame === frameReadings.length - 1 ? 0 : activeFrame;
-        setPlaying(true);
-        animate(frameReadings.slice(start).map(reading => reading.frame), frameDuration)
-            .catch(() => {})
-            .finally(() => { if (request === playbackRequest) setPlaying(false); });
-    }
-
-    graph.on("plotly_animatingframe", event => {
-        const index = frameIndices.get(event.name);
-        if (index !== undefined) showFrame(index);
-    });
-    playButton.addEventListener("click", play);
-    pauseButton.addEventListener("click", () => {
-        ++playbackRequest;
-        setPlaying(false);
-        animate([null], 0).catch(() => {});
-    });
-    timeline.addEventListener("input", () => {
-        ++playbackRequest;
-        const index = Number(timeline.value);
-        showFrame(index);
-        setPlaying(false);
-        animate([frameReadings[index].frame], 0).catch(() => {});
-    });
-    if (autoplay) play();
-}
-
-// Plotly can finish drawing before the browser has parsed the controls below it.
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bindTankPlayback, {once: true});
-} else {
-    bindTankPlayback();
-}
-"""
-
-
-def playback_controls(readings, elapsed, autoplay, *, time_unit="s", playback_seconds=None):
-    """Build a timeline for the figure and readouts tied to its frames."""
-    if len(readings) <= 1:
-        return "", None
-    initial = readings[0]
-    duration = elapsed if playback_seconds is None else playback_seconds
-    frame_ms = max(35, min(200, round(1000 * duration / (len(readings) - 1))))
-    playback = f"""
-    <div class="tank-playback">
-        <div class="tank-buttons">
-            <button type="button" data-control="play">Play</button>
-            <button type="button" data-control="pause" disabled>Pause</button>
-        </div>
-        <div>
-            <div class="tank-time">
-                <label for="tank-timeline">Simulation time</label>
-                <strong><span data-reading="time">{initial["time"]}</span> / {elapsed:.2f} {time_unit}</strong>
+def playback_controls(readings, series, autoplay, run_id, *, playback_seconds=None, cng=None):
+    """Use one set of samples to drive the cutaway, instruments, and plots."""
+    elapsed = series[-1][0]
+    duration = min(20, elapsed - series[0][0]) if playback_seconds is None else playback_seconds
+    controls = ""
+    if len(readings) > 1:
+        controls = f"""
+        <div class="tank-playback">
+            <div class="tank-buttons">
+                <button type="button" data-control="play">Play</button>
+                <button type="button" data-control="pause" disabled>Pause</button>
             </div>
-            <input id="tank-timeline" type="range" min="0" max="{len(readings) - 1}"
-                   step="1" value="0" aria-valuetext="{initial["time"]}">
+            <div>
+                <div class="tank-time">
+                    <label for="tank-timeline">Simulation time</label>
+                    <strong><span data-reading="time">{readings[0]["time"]}</span> / {elapsed:.2f} s</strong>
+                </div>
+                <input id="tank-timeline" type="range" min="0" max="{len(readings)-1}"
+                       step="1" value="0" aria-valuetext="{readings[0]["time"]}">
+            </div>
         </div>
-    </div>
-    """
-    # Give the chart and the readouts the same named frames, including after a seek.
-    frame_payload = json.dumps(readings).replace("<", "\\u003c")
-    script = (f"const frameReadings = {frame_payload};\n"
-              f"const frameDuration = {frame_ms};\n"
-              f"const autoplay = {json.dumps(autoplay)};\n" + _PLAYBACK_SCRIPT)
-    return playback, script
+        """
+    payload = json.dumps(dict(frameReadings=readings, series=series, autoplay=autoplay,
+                              duration=duration, cng=cng), separators=(",", ":")).replace("<", "\\u003c")
+    label = "Pressure, temperature and inlet mass flow" if cng else "Pressure and temperature"
+    plot = (f'<canvas id="receiver-trends" data-run="{escape(str(run_id))}" aria-label="{label} over time" '
+            f'style="width:100%;height:{290 if cng else 192}px;min-width:0"></canvas>'
+            f'<script>(()=>{{const config={payload};\n{_TREND_DRIVER}\n}})();</script>')
+    return controls, plot
 
 
 def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
@@ -358,13 +279,10 @@ def create_tank_display(histories, gas, m_in, m_out, cp, inlet_temperature, *,
             f'<span class="muted" data-reading="score_note">{initial["score_note"]}</span></div>'
         )
 
-    playback, script = playback_controls(readings, start_time + elapsed, autoplay, playback_seconds=elapsed)
-
-    plot = ""
+    playback = plot = ""
     if final_index:
-        fig = _history_chart([start_time + t for t in times], pressures, temperatures, indices)
-        plot = fig.to_html(full_html=False, auto_play=False, post_script=script,
-                           div_id=f"trends-{run_id}", config={"responsive": True, "displayModeBar": False})
+        series = [[start_time + times[i], pressures[i], temperatures[i]] for i in indices]
+        playback, plot = playback_controls(readings, series, autoplay, run_id)
 
     mass_balance = (
         metric("Net flow", "net_flow")

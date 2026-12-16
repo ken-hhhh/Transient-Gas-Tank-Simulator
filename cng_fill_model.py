@@ -94,6 +94,10 @@ def simulate_cng_fill(settings, *, step_s=0.5, preview=False):
         if duration <= 1e-8:
             cause = "Gas budget"
             break
+        # The step plot holds each rate until the next sample. Record a
+        # change at the start of the interval that actually uses that rate.
+        if current.flow_g_s != flow:
+            states[-1] = replace(current, flow_g_s=flow)
         updated = advance(current, duration, flow)
         if updated.pressure_mpa >= settings.cutoff_mpa:
             lower, upper = 0.0, duration

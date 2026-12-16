@@ -11,6 +11,14 @@ from cng_jet import INLET_AREA_M2, LENGTH_M, build_field, inlet_speed, integrate
 
 
 class CngFillVerification(unittest.TestCase):
+    def test_flow_plot_matches_the_mass_change_in_each_interval(self):
+        settings = FillSettings(staged_flow=True)
+        self.assertEqual(simulate_cng_fill(settings, preview=True).states[0].flow_g_s, 0)
+        states = simulate_cng_fill(settings).states
+        for start, end in zip(states, states[1:]):
+            self.assertAlmostEqual((end.mass_kg - start.mass_kg) * 1000,
+                                   start.flow_g_s * (end.time_s - start.time_s), places=8)
+
     def test_mass_and_energy_balance_through_cutoff_and_hold(self):
         run = simulate_cng_fill(FillSettings(120, 10, 20.7, 16, True))
         initial = run.states[0]

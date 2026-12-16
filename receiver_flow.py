@@ -159,7 +159,8 @@ class FlowSlice:
             self.history[:] = [self.x, self.a]
             return
         ix, ia, ox, oa = self.basis
-        vx, va = inlet * ix + outlet * ox, inlet * ia + outlet * oa
+        # Interpolate both velocity components with the same grid lookup.
+        velocity = inlet * ix + outlet * ox + 1j * (inlet * ia + outlet * oa)
         # The camera exposure is short so fast paths remain readable. Save a
         # few successive positions to capture turning near a head or an outlet.
         exposure = min(dt, 0.014, 0.0015 * self.volume / (inlet + outlet))
@@ -174,7 +175,7 @@ class FlowSlice:
         # visible after the resident samples have been swept out of it.
         birth = np.zeros(len(self.x))
         if inlet > 0:
-            core = vx[NA//2, :int(0.85*NX)]
+            core = velocity.real[NA//2, :int(0.85*NX)]
             transit = np.sum(1 / np.maximum(core, 1e-12)) / NX
             count = min(len(self.x)//6, self.random.poisson(min(180, 12 * dt / transit)))
             slots = self.random.choice(len(self.x), count, replace=False)
@@ -197,12 +198,14 @@ class FlowSlice:
                 if not len(active):
                     break
                 x, a = self.x[active], self.a[active]
-                ux, ua = sample(vx,x,a), sample(va,x,a)
+                current = sample(velocity, x, a)
+                ux, ua = current.real, current.imag
                 # Resolve both the axial jet and its turn into the annulus.
                 h = np.minimum(remaining[active], 1 / np.maximum(1e-9, np.maximum(abs(ux)/0.018, abs(ua)/0.055)))
                 mx, ma = x + h*ux/2, a + h*ua/2
-                x += h * sample(vx,mx,ma)
-                a += h * sample(va,mx,ma)
+                delta = h * sample(velocity, mx, ma)
+                x += delta.real
+                a += delta.imag
                 escaped = (x < 0.001) | (x > 0.999) | (abs(a) > 1)
                 n = np.count_nonzero(escaped)
                 if n:
@@ -222,12 +225,16 @@ class FlowSlice:
     def raster(self):
         inside, (ix, ir, ox, orn) = section_vectors(self.volume)
         inlet, outlet = self.flux
-        speed = np.hypot(inlet*ix + outlet*ox, inlet*ir + outlet*orn)
+        if not outlet:
+            speed = inlet * single_port_speed(self.volume, 0)
+        elif not inlet:
+            speed = outlet * single_port_speed(self.volume, 2)
+        else:
+            speed = np.hypot(inlet*ix + outlet*ox, inlet*ir + outlet*orn)
         log_speed = np.log1p(speed / 0.03)
-        levels = np.log1p(SPEED_LEVELS / 0.03)
-        rgb = np.stack([np.interp(log_speed, levels, channel) for channel in SPEED_RGB.T], axis=-1)
+        rgb = SPEED_PALETTE[np.minimum(log_speed * PALETTE_SCALE, 4095).astype(np.uint16)]
         rgb[~inside] = (12, 25, 34)
-        image = Image.fromarray(rgb.astype('uint8'))
+        image = Image.fromarray(rgb)
         draw = ImageDraw.Draw(image)
         px = self.history[:, 0] * WIDTH
         py = HEIGHT/2 * (1 + self.history[:, 1] * radius_ratio(self.history[:, 0]))
@@ -275,9 +282,23 @@ class FlowSlice:
         return image
 
 
+@lru_cache(maxsize=8)
+def single_port_speed(volume, component):
+    _, vectors = section_vectors(volume)
+    return np.hypot(vectors[component], vectors[component+1])
+
+
+# Reuse a log-speed color ramp across all the images in a run.
+_levels = np.log1p(SPEED_LEVELS / 0.03)
+PALETTE_SCALE = 4095 / _levels[-1]
+SPEED_PALETTE = np.stack([np.interp(np.arange(4096) / PALETTE_SCALE, _levels, channel)
+                          for channel in SPEED_RGB.T], axis=-1).astype(np.uint8)
+
+
 def display_indices(times):
     last = len(times)-1
-    budget = min(200, max(1, ceil((times[-1]-times[0]) * 20)))
+    # Only the display is sampled. The solver and scoring retain every step.
+    budget = min(100, max(1, ceil((times[-1]-times[0]) * 12)))
     stride = max(1, ceil(last/budget))
     return list(range(0, last, stride)) + [last]
 
@@ -310,6 +331,6 @@ def receiver_frames(times, masses, rates, volume, indices, previous=None):
         if not any(rates[index]):
             field.history[:] = [field.x, field.a]
         output = BytesIO()
-        field.raster().save(output, format="WEBP", quality=79, method=1)
+        field.raster().save(output, format="WEBP", quality=79, method=0)
         result.append("data:image/webp;base64," + base64.b64encode(output.getvalue()).decode("ascii"))
     return result, (field.x, field.a, field.age, field.random.bit_generator.state)

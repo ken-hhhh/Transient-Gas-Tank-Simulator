@@ -1,0 +1,106 @@
+<style>
+#landing{min-height:clamp(580px,54vw,790px);position:relative;display:flex;align-items:center;isolation:isolate;overflow:hidden;background:#080e2b}
+#coverSky,.wash,.cover-art{position:absolute;pointer-events:none;z-index:-1}
+#coverSky,.wash{inset:0;width:100%;height:100%}
+.wash{background:radial-gradient(ellipse at 10% 62%,#080f2ad1 0%,#090f2a6b 34%,transparent 55%),linear-gradient(35deg,#060b24 0%,transparent 50%)}
+.cover-art{right:1%;top:51%;transform:translateY(-50%);width:55%;max-height:100%;overflow:visible}
+.cover-copy{margin:3.5% 0 4% 6.5%;width:41%;position:relative}
+.distress{display:flex;align-items:center;gap:11px;color:#ffca99;font:800 clamp(11px,1.05vw,15px)/1.2 "Segoe UI",sans-serif;letter-spacing:2.2px;text-transform:uppercase}
+.distress i{display:inline-block;width:10px;height:10px;background:#ff785c;box-shadow:0 0 0 5px #ff805a2b,0 0 16px #ff785c;border-radius:50%;margin-left:5px}
+.logo{display:block;width:108%;margin:3.5% 0 4.5% -4%;overflow:visible;filter:drop-shadow(0 7px 0 #080f28) drop-shadow(0 0 20px #2677ff26)}
+#brief{max-width:25em;font-size:clamp(16px,1.5vw,22px);line-height:1.48;color:#edf5ff;text-shadow:0 1px 6px #050a25;font-weight:500;text-wrap:pretty}
+#brief b{color:#99eaff}
+.entry{display:grid;max-width:346px;width:95%;margin-top:6.5%;gap:18px}
+#launch{width:100%;font-size:clamp(21px,1.9vw,28px);letter-spacing:.3px;min-height:clamp(58px,5vw,74px);border-radius:16px;text-transform:uppercase;font-weight:900;gap:13px}
+#launch svg{width:23px;height:23px;fill:currentColor;stroke:none}
+#skip{background:#10234cde;min-height:48px;color:#d9edff;border-color:#6186bf;gap:11px;font-size:15px}
+#skip svg{color:var(--sky);width:18px}
+#titleAudio{position:absolute;right:2%;top:3%;background:#0b1b3cda;border-color:#637bb3;font-size:14px}
+#titleAudio svg{color:var(--sky)}
+#home{display:flex;color:inherit;background:none;box-shadow:none;border:none;padding:0;gap:0}
+#home .word{pointer-events:none}
+#lesson{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:12px 2.4%;background:#0e1931;border-top:1px solid #304363;color:#d4e4fe;font-size:14px}
+#lesson b{display:block;color:#85d9ff}
+#lesson .actions{flex:none;gap:9px}
+#lesson button{font-size:14px;padding:8px 14px}
+#lesson .more,.more{color:#90edff;background:#103755;border-color:#347c9c}
+#explain{font-size:14px;color:var(--gold);padding:8px 11px;min-height:38px;flex:none}
+.tutor .step{display:grid;grid-template-columns:32px 1fr;gap:13px;align-items:start;margin:16px 0}
+.step>span{width:32px;height:32px;text-align:center;border-radius:50%;background:#17496a;color:#9eeaff;font-weight:800;line-height:32px}
+.step p{margin:4px 0;line-height:1.42}
+.tutor strong{font-weight:800;color:var(--mint)}
+#audioOptions{display:grid;gap:16px;padding:16px 0 6px}
+#audioOptions label{display:flex;justify-content:space-between;font-weight:700}
+#audioOptions input{--bar:linear-gradient(90deg,#7ad9ff var(--pct),#0c1731 var(--pct))}
+#controls .highlight{border-radius:12px;outline:2px solid var(--gold);outline-offset:7px}
+@media(prefers-reduced-motion:no-preference){
+ .floating{animation:float 6s ease-in-out infinite}
+ .orbiting{animation:drift 16s ease-in-out infinite}
+ .distress i,.beacon{animation:ping 1.6s ease-in-out infinite}
+ #console.enter{animation:arrive .5s ease-out}
+ @keyframes float{50%{transform:translate(5px,-12px) rotate(1deg)}}
+ @keyframes drift{50%{transform:translate(-7px,9px)}}
+ @keyframes ping{50%{opacity:.55}}
+ @keyframes arrive{from{opacity:.15;transform:scale(.976)}}
+}
+@media(max-width:1000px){
+ .cover-copy{margin-left:5%;width:44%}
+ .cover-art{width:54%}
+ #skip{padding-inline:8px;font-size:14px}
+ #lesson{font-size:13px}
+}
+@media(max-width:760px){
+ #landing{display:block;padding:0 5% 26px;min-height:0}
+ .cover-copy{margin:0;width:100%;padding-top:24px;display:flex;flex-direction:column;align-items:center}
+ .distress{align-self:flex-start;font-size:10px;letter-spacing:1.4px;gap:8px}
+ #titleAudio{top:12px;right:4%;min-height:35px;padding:7px 12px;font-size:12px}
+ .logo{width:min(86vw,365px);margin:20px 0 0}
+ .cover-art{top:clamp(176px,49vw,215px);left:50%;transform:translateX(-50%);width:min(84vw,360px);height:auto}
+ #coverSky{object-fit:cover;object-position:65% 50%}
+ .wash{background:linear-gradient(0deg,#050e28 0%,#070e29e0 22%,transparent 50%)}
+ #brief{margin-top:min(80vw,348px);font-size:16px;text-align:center;max-width:440px}
+ .entry{margin-top:18px;gap:14px}
+ #launch{min-height:52px}
+ #skip{min-height:44px}
+ #lesson{align-items:stretch;flex-direction:column;gap:10px;padding:12px}
+ #lesson button{flex:1}
+ .guide{flex-wrap:wrap}
+ #explain{padding:6px;font-size:12px}
+}
+@media(max-width:400px){.distress{font-size:9px}#brief{font-size:14px}.guide #repair{order:3;width:100%}}
+</style>
+<section id="landing" aria-label="Orbit Rescue title screen">
+ <canvas id="coverSky" width="1440" height="762" aria-hidden="true"></canvas>
+ <div class="wash"></div>
+ <!-- station artwork -->
+ <div class="cover-copy">
+  <div class="distress"><i></i>Incoming distress call</div>
+  <svg class="logo" viewBox="0 0 550 231" role="img" aria-label="Orbit Rescue">
+   <defs>
+    <linearGradient id="frost" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".34" stop-color="#fafcff"/><stop offset=".52" stop-color="#c9f5ff"/><stop offset="1" stop-color="#66bdff"/></linearGradient>
+    <linearGradient id="flare" x2="0" y2="1"><stop stop-color="#fff4ac"/><stop offset=".27" stop-color="#ffe36b"/><stop offset=".66" stop-color="#ffaf23"/><stop offset="1" stop-color="#ff6824"/></linearGradient>
+    <g id="nameplate" font-family="Arial Black, Segoe UI, sans-serif" font-weight="1000" font-size="132" letter-spacing="-6">
+      <text x="22" y="105" textLength="417" lengthAdjust="spacingAndGlyphs">ORBIT</text>
+      <text x="24" y="206" textLength="497" lengthAdjust="spacingAndGlyphs">RESCUE</text>
+    </g>
+   </defs>
+   <g transform="translate(41 14) rotate(-4) skewX(-13)" stroke-linejoin="round">
+    <use href="#nameplate" y="9" stroke="#161744" stroke-width="18"/>
+    <use href="#nameplate" y="8" stroke="#3375d7" stroke-width="10"/>
+    <use href="#nameplate" stroke="#061638" stroke-width="13"/>
+    <use href="#nameplate" y="3" stroke="#173566" stroke-width="5"/>
+    <use href="#nameplate" fill="url(#frost)" stroke="#fff" stroke-width="2"/>
+    <text x="24" y="206" textLength="497" lengthAdjust="spacingAndGlyphs" font-family="Arial Black, Segoe UI, sans-serif" font-weight="1000" font-size="132" letter-spacing="-6" fill="url(#flare)" stroke="#ffed88" stroke-width="2">RESCUE</text>
+    <path d="M429 92Q529 16 463 31Q519 27 429 92Z" fill="#b9f4ff"/>
+    <path d="M405 102Q524 20 454 22Q546 4 426 102Z" fill="#50d8ff"/>
+    <path d="M475 2L482 22 504 26 482 34 476 56 470 35 449 29 468 23Z" fill="#ffe27c" stroke="#fff" stroke-width="2"/>
+   </g>
+  </svg>
+  <p id="brief">Astronaut Ken is running out of air on the International Space Station. Use <b>thermodynamics</b> to keep his air supply steady until help arrives!</p>
+  <div class="entry">
+   <button id="launch" class="primary"><svg viewBox="0 0 24 24"><path d="M4 3Q4 0 7 2L22 11Q24 12 22 13L7 22Q4 24 4 21Z"/></svg>Play</button>
+   <button id="skip" data-practice>Skip to thermodynamics practice <svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+  </div>
+ </div>
+ <button id="titleAudio" aria-label="Music and sound settings"><svg viewBox="0 0 24 24"><path d="M9 18V6l12-3v12M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="15" rx="3" ry="2.5"/></svg>Sound</button>
+</section>

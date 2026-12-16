@@ -6,8 +6,6 @@ import json
 import math
 from pathlib import Path
 
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import streamlit as st
 
 from cng_fill_model import (
@@ -128,54 +126,6 @@ def grade_fill(run, level, index=None, peak=None, peak_pressure=None):
     return points, "", goals
 
 
-def fill_chart(samples, cutoff, accent):
-    times = [state.time_s for state in samples]
-    pressures = [state.pressure_mpa for state in samples]
-    temperatures = [state.temperature_c for state in samples]
-    flow = [state.flow_g_s for state in samples]
-
-    def traces(index):
-        return [
-            go.Scatter(x=times[:index + 1], y=values[:index + 1], name=label,
-                       mode="lines+markers" if index == 0 else mode,
-                       line=dict(color=color, width=2.5, shape=shape), marker=dict(size=5))
-            for values, label, color, mode, shape in (
-                (pressures, "Pressure", accent, "lines", "linear"),
-                (temperatures, "Gas temperature", "#f6a362", "lines", "linear"),
-                (flow, "Inlet mass flow", "#74d8bd", "lines", "hv"),
-            )
-        ]
-
-    figure = make_subplots(rows=2, cols=1, shared_xaxes=True,
-                           specs=[[{"secondary_y": True}], [{}]],
-                           row_heights=[0.63, 0.37], vertical_spacing=0.15)
-    for trace, row, secondary in zip(traces(0), (1, 1, 2), (False, True, False)):
-        figure.add_trace(trace, row=row, col=1, secondary_y=secondary if row == 1 else None)
-    figure.update_layout(
-        margin=dict(t=38, l=49, r=45, b=35), height=290,
-        legend=dict(orientation="h", x=0, y=1.14, font=dict(size=11)),
-        hovermode="x unified", font=dict(color="#cfdfeb", size=11),
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-    )
-    figure.update_xaxes(range=[0, times[-1] or 180], gridcolor="#233849", fixedrange=True)
-    figure.update_xaxes(title_text="Simulation time (s)", row=2, col=1)
-    figure.update_yaxes(title_text="MPa", range=[0, max(24, max(pressures) + 0.5)],
-                        row=1, col=1, secondary_y=False,
-                        gridcolor="#233849", fixedrange=True)
-    figure.update_yaxes(title_text="°C", range=[min(-10, min(temperatures) - 4),
-                                               max(50, max(temperatures) + 5)],
-                        row=1, col=1, secondary_y=True, showgrid=False, fixedrange=True)
-    figure.update_yaxes(title_text="g/s", range=[0, max(180, max(flow) * 1.05)],
-                        row=2, col=1, gridcolor="#233849", fixedrange=True)
-    figure.add_hline(y=PRESSURE_LIMIT_MPA, row=1, col=1,
-                     line=dict(color="#df8790", width=1, dash="dash"))
-    if len(samples) > 1:
-        figure.add_vline(x=cutoff, line=dict(color="#718397", width=1, dash="dot"))
-        figure.frames = [go.Frame(name=str(i), traces=[0, 1, 2], data=traces(i))
-                         for i in range(len(samples))]
-    return figure
-
-
 def cng_display(run, level, autoplay, run_id):
     _, accent, particles = THEMES[level]
     last = len(run.states) - 1
@@ -185,7 +135,8 @@ def cng_display(run, level, autoplay, run_id):
          if state.pressure_mpa > PRESSURE_LIMIT_MPA + PRESSURE_TOLERANCE_MPA),
         last,
     )
-    indices = sorted(set(range(0, last, stride)) | {run.cutoff_index, overpressure_index, last})
+    changes = {i for i in range(1, last+1) if run.states[i].flow_g_s != run.states[i-1].flow_g_s}
+    indices = sorted(set(range(0, last, stride)) | changes | {run.cutoff_index, overpressure_index, last})
     samples = [run.states[index] for index in indices]
     peaks = list(accumulate((state.temperature_c for state in run.states), max))
     pressure_peaks = list(accumulate((state.pressure_mpa for state in run.states), max))
@@ -209,12 +160,12 @@ def cng_display(run, level, autoplay, run_id):
             pressure_fraction=state.pressure_mpa / 24,
             temp_fraction=max(0, min(1, (state.temperature_c + 10) / 80)),
         ))
-    controls, playback_script = playback_controls(
-        readings, run.states[-1].time_s, autoplay, playback_seconds=9,
-    )
-    chart = fill_chart(samples, run.states[run.cutoff_index].time_s, accent).to_html(
-        full_html=False, auto_play=False, post_script=playback_script,
-        div_id=f"cng-fill-{run_id}", config={"responsive": True, "displayModeBar": False},
+    series = [[s.time_s, s.pressure_mpa, s.temperature_c, s.flow_g_s] for s in samples]
+    controls, chart = playback_controls(
+        readings, series, autoplay, run_id, playback_seconds=9, cng={
+            "cutoff": run.states[run.cutoff_index].time_s,
+            "limit": PRESSURE_LIMIT_MPA, "accent": accent,
+        },
     )
     initial = readings[0]
     scene = json.dumps(dict(

@@ -11,6 +11,14 @@ from receiver_flow import (
 
 
 class ReceiverFlowVerification(unittest.TestCase):
+    def test_display_sampling_includes_both_ends(self):
+        times = [n/100 for n in range(1001)]
+        indices = display_indices(times)
+        self.assertEqual((indices[0], indices[-1]), (0, 1000))
+        self.assertEqual(indices, sorted(set(indices)))
+        self.assertLessEqual(len(indices), 101)
+        self.assertEqual(len(times), 1001)
+
     def test_section_flux_matches_accumulation_for_each_port(self):
         for volume in (0.001, 0.1, 10):
             length, diameter = receiver_dimensions(volume)

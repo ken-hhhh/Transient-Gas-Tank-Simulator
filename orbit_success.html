@@ -1,0 +1,119 @@
+<style>
+.commendation{display:flex;align-items:center;justify-content:center;gap:clamp(14px,3vw,28px);padding:9px 0 5px}
+#result .professor{width:clamp(106px,25vw,170px);height:auto;display:block;flex:none;margin:0;overflow:visible}
+.commendation .praise{display:grid;gap:12px;justify-items:center}
+.praise b{display:block;position:relative;padding:.3em .67em .36em;background:linear-gradient(#fffdf5,#ffedba);color:#142344;border-radius:20px;
+ box-shadow:0 5px #e9a138,0 9px #0a1734;font-weight:900;font-size:clamp(22px,5.5vw,38px);line-height:1.14;letter-spacing:-1px;transform-origin:left center}
+.praise b:before{content:"";position:absolute;left:-12px;top:46%;border:9px solid transparent;border-right:15px solid #fff4d6;border-left:0}
+.praise span{font-size:clamp(13px,3vw,18px);font-weight:700;color:#d9edff}
+.prof-head{transform-origin:78px 96px}
+.prof-eyes{transform-origin:83px 52px}
+.prof-mouth{transform-origin:81px 77px}
+.prof-glint{transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){
+ .professor{animation:checkIn .54s cubic-bezier(.18,1.4,.42,1) both}
+ .prof-head{animation:nod 1.45s .18s ease-in-out both}
+ .prof-eyes{animation:blink 3.8s 1.2s infinite}
+ .prof-mouth{animation:talk .94s .58s ease-in-out both}
+ .praise b{animation:pop .38s .46s cubic-bezier(.16,1.5,.4,1) both}
+ .prof-glint{animation:glint .62s .56s ease-out both}
+ .prof-glint:last-child{animation-delay:.8s}
+ @keyframes checkIn{from{opacity:0;transform:translate(-25px,12px) scale(.7)}to{opacity:1;transform:none}}
+ @keyframes nod{0%,100%{transform:rotate(0deg)}35%{transform:translateY(3px) rotate(3deg)}66%{transform:translateY(-1px) rotate(-3deg)}}
+ @keyframes talk{0%,100%{transform:scaleY(1)}16%{transform:scaleY(1.48)}35%,61%{transform:scaleY(.36)}48%{transform:scaleY(.87)}80%{transform:scaleY(1.2)}}
+ @keyframes glint{from{transform:rotate(-90deg) scale(0)}60%{transform:scale(1.45)}to{transform:none}}
+}
+@media(max-width:355px){
+ #result .professor{width:78px}
+ .praise b{font-size:20px}
+ .praise span{font-size:12px}
+}
+</style>
+<template id="successMessage">
+ <div class="commendation">
+  <svg class="professor" viewBox="0 0 200 200" aria-hidden="true">
+   <defs>
+    <linearGradient id="prof-space" x2=".4" y2="1"><stop stop-color="#bfe9ff"/><stop offset=".66" stop-color="#568aca"/><stop offset="1" stop-color="#344978"/></linearGradient>
+    <linearGradient id="prof-hair" x1=".18" y1="0" x2=".55" y2="1">
+     <stop stop-color="#5d423e"/><stop offset=".18" stop-color="#30232b"/><stop offset=".48" stop-color="#473138"/><stop offset=".79" stop-color="#211c29"/><stop offset="1" stop-color="#32222d"/>
+    </linearGradient>
+    <linearGradient id="prof-neck" x1=".22" y1=".12" x2=".5" y2=".8"><stop stop-color="#97574c"/><stop offset=".5" stop-color="#dda17d"/><stop offset="1" stop-color="#f2c497"/></linearGradient>
+    <radialGradient id="prof-skin" cx=".61" cy=".45" r=".67">
+     <stop stop-color="#ffdfb9"/><stop offset=".52" stop-color="#f5c49e"/><stop offset=".79" stop-color="#d69775"/><stop offset="1" stop-color="#935749"/>
+    </radialGradient>
+    <radialGradient id="prof-rose"><stop stop-color="#df6a66" stop-opacity=".43"/><stop offset="1" stop-color="#de705a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="prof-frame" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d6c6a6"/><stop offset=".24" stop-color="#fff2db"/><stop offset=".6" stop-color="#7d7673"/><stop offset="1" stop-color="#ecd6b6"/></linearGradient>
+    <clipPath id="prof-crop"><circle cx="100" cy="100" r="95"/></clipPath>
+    <g id="prof-eye" stroke-linecap="round">
+     <path d="M-8 -1Q-2 -8 7 -1Q0 4 -8 -1" fill="#fff4e0"/>
+     <ellipse cy="-1" rx="3.45" ry="3.35" fill="#654334"/>
+     <circle cy="-1" r="2.4" fill="#241b25"/>
+     <path d="M-9 -2L-7 -2Q-.5 -8 7 -1" fill="none" stroke="#33202a" stroke-width="1.6"/>
+     <circle cx="1.1" cy="-2.3" r=".95" fill="white"/>
+     <path d="M-6 2Q-1 5 5 2M-7 -5Q-2 -9 5 -5" fill="none" stroke="#9b6054" stroke-width=".7" opacity=".75"/>
+    </g>
+   </defs>
+   <circle cx="100" cy="100" r="98" fill="#081937" stroke="#6fe6ff" stroke-width="3"/>
+   <g clip-path="url(#prof-crop)">
+    <circle cx="100" cy="100" r="95" fill="url(#prof-space)"/>
+    <path d="M0 104L155 -7H133L-5 75M0 114L175 -10H165L-7 110" fill="#ddfaff" opacity=".3"/>
+    <g transform="translate(0 2) scale(1.32)" stroke-linejoin="round" stroke-linecap="round">
+     <!-- Dark waves behind the shoulders. -->
+     <path d="M50 36Q34 39 38 55Q20 57 26 72C18 78 20 96 28 101Q22 112 37 120L106 130Q126 127 123 109C138 96 125 85 125 84Q137 73 118 59L111 38Z" fill="url(#prof-hair)" stroke="#16182b" stroke-width="2"/>
+     <path d="M-10 157V123L15 116L34 108L60 104L91 108L125 126Q141 135 144 162" fill="#fafcff" stroke="#121833" stroke-width="2"/>
+     <path d="M-4 122L12 116Q36 103 52 103L85 108L117 126L97 158H26Q19 130 -4 122" fill="#171a30"/>
+     <path d="M26 111Q42 141 62 153M105 121L90 147" stroke="#505071" stroke-width="1.4" fill="none"/>
+     <path d="M56 78L55 97Q54 105 36 109Q50 142 76 157Q86 143 99 117Q88 112 89 106L93 84Z" fill="url(#prof-neck)" stroke="#774839" stroke-width="1.1"/>
+     <path d="M56 80L90 89L89 104Q84 112 80 119Q79 108 69 103Q57 97 56 80" fill="#8f5048" opacity=".3"/>
+     <path d="M57 106Q56 123 65 134M87 104Q86 119 77 131" stroke="#b27158" fill="none" opacity=".47"/>
+     <path d="M42 107Q61 144 70 143Q82 141 95 115" stroke="#88512b" stroke-width="2" fill="none"/>
+     <path d="M42 107Q61 144 70 143Q82 141 95 115" stroke="#ffe1a2" stroke-width="1.15" fill="none"/>
+     <path d="M70 140L73 144 70 148 67 144Z" fill="#fff5bd" stroke="#bc7f37"/>
+     <g class="prof-head">
+      <path d="M56 92C28 93 23 79 33 68Q40 61 36 49Q39 28 55 18Q65 9 84 11Q102 4 113 28Q119 35 115 47Q114 54 121 59Q130 68 118 79Q110 86 117 95Q125 104 108 112Q97 115 91 108L86 82Z" fill="url(#prof-hair)" stroke="#231d2a" stroke-width="1.7"/>
+      <path d="M54 43Q47 42 50 56Q51 62 56 63M108 52Q117 51 111 65Q109 69 106 68" fill="#d49273" stroke="#7d473f" stroke-width="1"/>
+      <path d="M52 42Q59 20 79 20Q104 19 109 43L108 61Q108 71 104 77L97 88Q93 95 86 96L75 95Q60 92 55 80L54 65Z" fill="url(#prof-skin)" stroke="#613735" stroke-width="1.3"/>
+      <path d="M54 52L60 63Q58 75 64 84L76 94Q62 92 56 81L54 64Z" fill="#b96e59" opacity=".32"/>
+      <path d="M54 40Q72 38 80 29L83 40L84 32L90 44L91 34L98 44L98 37L106 50L108 42L104 28L85 19L65 24Z" fill="#965649" opacity=".3"/>
+      <ellipse cx="66" cy="65" rx="12" ry="8" fill="url(#prof-rose)"/>
+      <ellipse cx="100" cy="67" rx="9" ry="7" fill="url(#prof-rose)"/>
+      <path d="M59 45Q65 39 77 44L78 46Q68 42 59 45M89 46Q99 43 105 49Q97 46 90 48Z" fill="#4b302e"/>
+      <g transform="rotate(5 82 53)">
+       <g class="prof-eyes">
+        <use href="#prof-eye" x="69" y="53"/>
+        <use href="#prof-eye" transform="translate(97 53) scale(-.9 1)"/>
+       </g>
+      </g>
+      <path d="M81 50Q79 59 78 64L76 67Q76 70 83 70L86 68Q84 67 84 63L85 54" fill="#b76b54" opacity=".48"/>
+      <path d="M83 54L81 64L84 65L86 64L85 58Z" fill="#ffe4bf"/>
+      <path d="M76 65Q74 67 76 68M78 68Q81 67 82 69Q86 70 88 68" fill="none" stroke="#905347" stroke-width="1.15"/>
+      <path d="M74 68Q68 71 68 79M90 70Q95 74 95 81M75 85Q81 83 86 85" stroke="#ad6559" stroke-width=".78" fill="none" opacity=".78"/>
+      <g transform="rotate(6 81 78)">
+       <g class="prof-mouth">
+        <path d="M70 76Q76 73 81 74Q85 72 92 76Q87 83 81 82Q74 82 70 76Z" fill="#bb4352"/>
+        <path d="M70 76Q81 75 92 76Q81 84 70 76Z" fill="#5b2634"/>
+        <path d="M72 76Q81 75 90 76Q81 80 72 76" fill="#fff8e8"/>
+        <path d="M77 80Q80 81 84 80" stroke="#ff9b96" stroke-width=".95" fill="none"/>
+       </g>
+      </g>
+      <!-- Feathered fringe and side curls. -->
+      <path d="M49 37Q55 14 82 14Q103 9 111 34L109 53Q104 46 102 34Q101 40 104 45Q98 44 95 34L96 43L89 32Q88 39 91 46Q85 42 82 31L82 40L78 29Q72 36 62 38L57 47L55 58Q52 51 49 56Q38 48 49 37" fill="url(#prof-hair)"/>
+      <path d="M76 15Q57 17 49 32Q45 37 45 46Q53 27 76 15M85 14Q102 15 104 28Q98 20 85 14M78 18Q84 24 85 34L88 38Q86 25 78 18" fill="#836057" opacity=".72"/>
+      <path d="M49 39Q52 30 66 23M79 21L82 33M94 19Q101 25 101 37M109 37Q115 54 108 64M118 66Q123 74 112 79Q106 82 112 92M34 69Q43 61 46 71Q48 78 35 79Q23 83 30 94" stroke="#725255" stroke-width="1.7" fill="none" opacity=".84"/>
+      <path d="M48 56Q59 67 51 76Q41 85 45 88M111 44Q117 53 110 64L114 60Q124 58 125 70Q122 61 114 65Q110 71 120 76Q100 78 111 89Q124 104 105 109" stroke="#231925" stroke-width="2.2" fill="none"/>
+      <path d="M34 56Q24 64 33 69Q43 76 31 81M117 84Q130 89 116 99Q111 105 118 111" stroke="#86615c" fill="none" stroke-width="1.3"/>
+      <!-- Slim rectangular eyeglass frames and their bridge. -->
+      <g transform="rotate(5 82 52)">
+       <path id="prof-rims" d="M49 46L57 48M56 48Q65 45 80 47L79 54Q78 60 70 60Q61 60 59 57ZM86 47Q98 45 107 48L106 55Q105 60 96 60Q88 60 87 55ZM80 49Q83 47 86 49M107 48L111 47" fill="#ddf5ff" fill-opacity=".07" stroke="#443a3d" stroke-width="2.15"/>
+       <use href="#prof-rims" stroke="url(#prof-frame)" stroke-width=".9"/>
+       <path d="M57 48Q65 46 79 47M87 47Q96 46 106 48M80 49Q83 47 86 49M60 50L61 55M89 50L89.5 53" fill="none" stroke="#e5d7bd" stroke-width="1"/>
+      </g>
+     </g>
+    </g>
+   </g>
+   <path class="prof-glint" d="M174 16L178 30 192 35 178 39 174 54 169 39 155 35 169 30Z" fill="#ffe274" stroke="#fff3b4" stroke-width="2"/>
+   <path class="prof-glint" d="M16 118L20 128 30 132 20 136 16 146 12 136 2 132 12 128Z" fill="#a8ffed" stroke="#eaffff" stroke-width="2"/>
+  </svg>
+  <div class="praise"><b>Excellent!</b><span>Professor Penkova</span></div>
+ </div>
+</template>

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <linearGradient id="kenShell" x1=".2" y1=".1" x2=".65" y2="1">
+   <stop stop-color="#fff"/><stop offset=".45" stop-color="#c6e5ff"/><stop offset=".79" stop-color="#7296c9"/><stop offset="1" stop-color="#d9fbff"/>
+  </linearGradient>
+  <linearGradient id="kenTrim" x1=".2" y1="0" x2=".6" y2="1">
+   <stop stop-color="#fff1a0"/><stop offset=".33" stop-color="#ffbd35"/><stop offset=".8" stop-color="#fc641f"/><stop offset="1" stop-color="#cf3626"/>
+  </linearGradient>
+  <radialGradient id="kenShield" cx=".4" cy=".47" r=".65">
+   <stop stop-color="#0e1741"/><stop offset=".64" stop-color="#182e5b"/><stop offset=".92" stop-color="#267fac"/><stop offset="1" stop-color="#72efff"/>
+  </radialGradient>
+  <radialGradient id="kenSkin" cx=".4" cy=".53" r=".63">
+   <stop stop-color="#ffdda7"/><stop offset=".58" stop-color="#ffb87f"/><stop offset=".88" stop-color="#e7825c"/><stop offset="1" stop-color="#99444b"/>
+  </radialGradient>
+  <linearGradient id="kenHair" x2=".2" y2="1">
+   <stop stop-color="#484078"/><stop offset=".42" stop-color="#211d4a"/><stop offset="1" stop-color="#12152e"/>
+  </linearGradient>
+  <g id="kenEye" stroke="none">
+   <ellipse rx="9.4" ry="11.6" fill="#fffaf4"/>
+   <ellipse cx="-.7" cy=".2" rx="7.1" ry="10.4" fill="#231937"/>
+   <path d="M-6 4Q-1 10 5 4Q4 10 -1 10T-6 4" fill="#b85736"/>
+   <circle cx="-3" cy="-4" r="3" fill="white"/><circle cx="2.5" cy="3.6" r="1.3" fill="#a1f7ff"/>
+   <path d="M-9 -6Q-1 -17 9 -7" fill="none" stroke="#231835" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <!-- One helmet is shared by the title, crew pod and mission results. -->
+  <g id="kenHelmet" stroke="#101f46" stroke-linecap="round" stroke-linejoin="round" stroke-width="4">
+   <rect x="-89" y="-108" width="178" height="150" rx="66" fill="url(#kenShell)" stroke-width="5"/>
+   <path d="M-69 -75Q-51 -106 -11 -102H15" stroke="#fff" stroke-width="6" fill="none"/>
+   <path d="M20 -105L36 -104 49 -87H31Z" fill="url(#kenTrim)" stroke="none"/>
+   <path d="M40 -103L49 -100 62 -80 52 -84Z" fill="#0dbbc1" stroke="none"/>
+   <rect x="-98" y="-65" width="25" height="60" rx="11" fill="url(#kenTrim)"/>
+   <rect x="73" y="-65" width="25" height="60" rx="11" fill="url(#kenTrim)"/>
+   <path d="M-90 -51V-37M90 -51V-37" stroke="#fffbc0" stroke-width="4"/>
+   <rect x="-79" y="-91" width="158" height="118" rx="53" fill="#355080"/>
+   <rect x="-74" y="-86" width="148" height="108" rx="49" fill="url(#kenShield)" stroke-width="3"/>
+   <g transform="translate(-3 0)" stroke-width="2.5">
+    <ellipse cx="-44" cy="-21" rx="10" ry="12" fill="#e98768"/>
+    <ellipse cx="44" cy="-21" rx="10" ry="12" fill="#e98768"/>
+    <path d="M-47 -43Q-48 -73 -6 -73Q51 -76 47 -38L44 -15C43 4 24 16 1 16S-41 4 -43 -13Z" fill="url(#kenSkin)" stroke="#72334a"/>
+    <path d="M-46 -23C-57 -36 -54 -64 -40 -66Q-41 -78 -24 -76C-13 -88 3 -83 10 -80Q33 -84 37 -69C58 -69 58 -41 46 -24L41 -22Q42 -44 31 -55Q22 -48 6 -50Q17 -54 19 -61C4 -54 -7 -47 -24 -47L-17 -55Q-30 -48 -39 -49L-42 -25Z" fill="url(#kenHair)" stroke="#17172f"/>
+    <path d="M-41 -62Q-18 -63 -5 -78Q-8 -67 -16 -65Q-6 -65 1 -69Q-15 -56 -41 -62" fill="#32c9d4" stroke="none"/>
+    <path d="M11 -74Q28 -79 34 -66L24 -70 26 -66Z" fill="#70649b" stroke="none"/>
+    <path d="M-31 -40Q-24 -45 -14 -41M11 -41Q20 -47 29 -41" fill="none" stroke="#331e36" stroke-width="4.8"/>
+    <g class="ken-eyes">
+     <use href="#kenEye" x="-21" y="-25"/><use href="#kenEye" x="19" y="-25"/>
+    </g>
+    <g fill="#fb7765" opacity=".69" stroke="none">
+     <ellipse cx="-31" cy="-12" rx="8" ry="4.3"/><ellipse cx="30" cy="-12" rx="8" ry="4.3"/>
+    </g>
+    <path d="M-35 -14h.5M-29 -11h.5M24 -12h.5M31 -14h.5" stroke="#b84e44" stroke-width="2.2"/>
+    <path d="M-3 -17Q-9 -10 0 -11" fill="none" stroke="#c46a4a"/>
+    <g opacity="var(--ken-happy,1)">
+     <path d="M-14 -5Q-2 -1 11 -6C7 10 -10 8 -14 -5Z" fill="#6c243a" stroke="#551f32" stroke-width="2.8"/>
+     <path d="M-11 -3Q-2 0 8 -4L5 0Q-3 3 -9 0Z" stroke="none" fill="#fff"/>
+    </g>
+    <path opacity="var(--ken-worried,0)" d="M-11 4Q-2 -6 9 4" stroke="#5d203a" stroke-width="5" fill="none"/>
+    <!-- Headset and boom mic inside the pressure visor. -->
+    <rect x="41" y="-40" width="12" height="27" rx="6" fill="#32cad6"/>
+    <path d="M48 -20Q49 1 26 1" stroke="#13274d" stroke-width="4" fill="none"/>
+    <rect x="16" y="-4" width="14" height="8" rx="4" fill="#296d8b"/>
+   </g>
+   <path d="M-64 -50Q-56 -74 -29 -77" stroke="#cbf8ff" stroke-width="6" opacity=".84" fill="none"/>
+   <path d="M-64 -38L-64 -34" stroke="white" stroke-width="4"/>
+   <path d="M67 -54Q79 -14 45 9L34 12Q63 -10 67 -54" fill="#6ce8ff" opacity=".35" stroke="none"/>
+   <rect x="-19" y="28" width="38" height="9" rx="4" fill="#152c56" stroke-width="2"/>
+   <path d="M-12 32H12" stroke="#5ff7df" stroke-width="3"/>
+  </g>
+ </defs>
+</svg>

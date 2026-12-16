@@ -1,0 +1,269 @@
+<svg id="rig" viewBox="0 0 1200 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Air moves from the compressor on the left, through the tank, to the crew module on the right.">
+ <defs>
+  <linearGradient id="shell" x2="0" y2="1">
+   <stop stop-color="#788ebe"/><stop offset=".045" stop-color="#f3faff"/><stop offset=".18" stop-color="#fcfdff"/>
+   <stop offset=".4" stop-color="#afc4e2"/><stop offset=".63" stop-color="#86a2cd"/><stop offset=".83" stop-color="#49618c"/><stop offset=".96" stop-color="#263b69"/><stop offset="1" stop-color="#85a3d2"/>
+  </linearGradient>
+  <linearGradient id="white" x1=".25" y1="0" x2=".6" y2="1">
+   <stop stop-color="#ffffff"/><stop offset=".37" stop-color="#e4f4ff"/><stop offset=".72" stop-color="#8eafd9"/><stop offset="1" stop-color="#425483"/>
+  </linearGradient>
+  <linearGradient id="steel" x2="0" y2="1">
+   <stop stop-color="#374e75"/><stop offset=".07" stop-color="#b6d8ec"/><stop offset=".16" stop-color="#dfefff"/>
+   <stop offset=".26" stop-color="#7c94bf"/><stop offset=".56" stop-color="#415681"/><stop offset=".86" stop-color="#1e3052"/><stop offset=".97" stop-color="#5c7294"/>
+  </linearGradient>
+  <linearGradient id="dark" x2="0" y2="1"><stop stop-color="#5a73a4"/><stop offset=".35" stop-color="#263c68"/><stop offset="1" stop-color="#0d1634"/></linearGradient>
+  <linearGradient id="orange" x2="0" y2="1">
+   <stop stop-color="#ed8327"/><stop offset=".13" stop-color="#ffe994"/><stop offset=".32" stop-color="#ffbc37"/>
+   <stop offset=".68" stop-color="#ef6720"/><stop offset=".93" stop-color="#9b351e"/><stop offset="1" stop-color="#f1874d"/>
+  </linearGradient>
+  <radialGradient id="ocean" r=".65"><stop stop-color="#08668c"/><stop offset=".65" stop-color="#093d66"/><stop offset="1" stop-color="#041b39"/></radialGradient>
+  <radialGradient id="sun"><stop stop-color="#fff"/><stop offset=".09" stop-color="#fff7c8"/><stop offset=".11" stop-color="#ffc658"/><stop offset=".19" stop-color="#ff8231" stop-opacity=".8"/><stop offset="1" stop-color="#ff6632" stop-opacity="0"/></radialGradient>
+  <linearGradient id="glass" x2="0" y2="1">
+   <stop stop-color="#98f6ff" stop-opacity=".7"/><stop offset=".09" stop-color="#59d9fe" stop-opacity=".26"/>
+   <stop offset=".27" stop-color="#48bbff" stop-opacity="0"/><stop offset=".8" stop-color="#68d5ff" stop-opacity="0"/>
+   <stop offset="1" stop-color="#3cbdff" stop-opacity=".42"/>
+  </linearGradient>
+  <radialGradient id="visor" cx=".2" cy=".15" r=".8"><stop stop-color="#33649b"/><stop offset=".57" stop-color="#142e57"/><stop offset="1" stop-color="#070f29"/></radialGradient>
+  <linearGradient id="sunpanel" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#6ea7ff"/><stop offset=".25" stop-color="#3257b1"/><stop offset=".8" stop-color="#2a3b82"/><stop offset="1" stop-color="#736fea"/></linearGradient>
+  <pattern id="cells" width="24" height="17" patternUnits="userSpaceOnUse">
+   <rect width="24" height="17" fill="#1c2858"/><rect x="1" y="1" width="22" height="15" rx="2" fill="url(#sunpanel)"/>
+   <path d="M1 2H23M12 1V16" stroke="#9bd0fc" stroke-width=".65"/>
+  </pattern>
+  <pattern id="vents" width="7" height="16" patternUnits="userSpaceOnUse"><rect width="4" height="16" fill="#192943" rx="1"/></pattern>
+  <pattern id="stripes" width="20" height="16" patternTransform="skewX(-30)" patternUnits="userSpaceOnUse"><rect width="11" height="16" fill="#ffbe49"/></pattern>
+  <pattern id="truss" width="50" height="30" patternUnits="userSpaceOnUse">
+   <path d="M0 0L25 30 50 0" stroke="#253557" stroke-width="10" fill="none"/><path d="M0 0L25 30 50 0" stroke="#879fc9" stroke-width="5" fill="none"/>
+  </pattern>
+  <filter id="shine" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="4"/></filter>
+  <g id="bolt"><circle r="4" fill="#263252"/><circle cy="-.8" r="2.9" fill="url(#shell)"/></g>
+  <g id="lamp"><circle r="8" fill="currentColor" opacity=".55" filter="url(#shine)"/><circle r="4" fill="currentColor"/><circle r="2" fill="white"/></g>
+  <g id="pip" stroke="#122449" stroke-width="3" stroke-linejoin="round">
+   <path d="M43 14V6" stroke="#acc8f6" stroke-width="4"/><circle cx="43" cy="6" r="5" fill="#ffd558" stroke-width="2"/>
+   <rect x="8" y="12" width="70" height="60" rx="27" fill="url(#white)"/>
+   <rect x="1.5" y="33" width="12" height="23" rx="5" fill="url(#orange)"/><rect x="73" y="33" width="12" height="23" rx="5" fill="url(#orange)"/>
+   <rect x="13" y="24" width="60" height="38" rx="18" fill="url(#visor)"/>
+   <path d="M23 32Q26 28 33 28" fill="none" stroke="#c6eaff" stroke-linecap="round"/>
+   <g fill="#70f9ff" stroke="none"><rect x="26" y="36" width="7" height="12" rx="3.5"/><rect x="53" y="36" width="7" height="12" rx="3.5"/></g>
+   <path d="M38 48Q43 54 48 48" fill="none" stroke="#76f9ff" stroke-linecap="round"/>
+  </g>
+  <g id="solar">
+   <rect x="-90" y="-42" width="180" height="84" rx="4" fill="url(#steel)" stroke="#19284c" stroke-width="4"/>
+   <rect x="-86" y="-38" width="172" height="76" rx="1" fill="url(#cells)"/>
+   <path d="M0 -40V40M-88 0H88" stroke="#9aabe1" stroke-width="3"/><path d="M-88 -41H88" stroke="#e7edff" stroke-width="2"/>
+  </g>
+  <g id="sat">
+   <rect x="-66" y="-3" width="132" height="6" fill="#8fa6d1"/>
+   <use href="#solar" transform="translate(-60) scale(.39)"/><use href="#solar" transform="translate(60) scale(.39)"/>
+   <rect x="-21" y="-22" width="42" height="44" fill="url(#white)" rx="7" stroke="#47598b" stroke-width="2"/>
+   <rect x="-18" y="-9" width="36" height="17" fill="url(#orange)"/>
+   <path d="M0 -22V-41" stroke="#e6eeff" stroke-width="4"/><path d="M-24 -46C-18 -24 18 -24 24 -46Z" fill="url(#shell)" stroke="#697c9e" stroke-width="2"/>
+   <path d="M0 -46V-57" stroke="white" stroke-width="2"/><use href="#lamp" y="-57" color="#fcbe69"/>
+  </g>
+  <path id="sweep" d="M-16.97 16.97A24 24 0 1 1 16.97 16.97" fill="none" pathLength="100" stroke-width="6"/>
+  <g id="wheel">
+   <circle r="30" fill="url(#steel)" stroke="#0c1632" stroke-width="2"/>
+   <circle r="28" fill="#0a162e"/>
+   <use href="#sweep" stroke="#394964"/>
+   <circle r="17.5" fill="url(#steel)" stroke="#0b162f" stroke-width="2"/>
+   <circle r="14.5" fill="url(#dark)" stroke="#90adcc"/>
+   <path d="M-8 23H-3M3 23H8M5.5 20.5V25.5" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+  <g id="knob">
+   <path d="M-4 0L-3 -14L0 -21L3 -14L4 0Z" fill="white" stroke="#070f21" stroke-width="1.6"/>
+   <circle r="6" fill="#102341" stroke="#bbd8ee" stroke-width="1.5"/>
+   <circle r="3.5" fill="currentColor"/>
+  </g>
+  <g id="pipe">
+   <rect x="0" y="-19" width="215" height="38" rx="9" fill="url(#steel)" stroke="#0e2039" stroke-width="4"/>
+   <rect y="-10" width="215" height="20" fill="#0b2844" stroke="#64799d" stroke-width="2"/>
+   <path d="M0 -7H215M0 7H215" stroke="currentColor" opacity=".7" stroke-width="2"/>
+   <path d="M2 -15H214" stroke="white" stroke-width="2" opacity=".8"/>
+  </g>
+  <g id="socket" stroke="#152446" stroke-width="2">
+   <rect x="-21" y="-23" width="42" height="46" rx="6" fill="url(#steel)"/>
+   <rect x="-12" y="-29" width="24" height="58" rx="5" fill="url(#shell)"/>
+   <rect x="-5" y="-29" width="10" height="58" rx="3" fill="url(#orange)"/>
+  </g>
+  <linearGradient id="gateMetal">
+   <stop stop-color="#47618b"/><stop offset=".23" stop-color="#c4dbed"/><stop offset=".45" stop-color="#f0f7ff"/>
+   <stop offset=".78" stop-color="#839cbc"/><stop offset="1" stop-color="#42547b"/>
+  </linearGradient>
+  <clipPath id="gateTravel"><rect x="-17" y="-17" width="34" height="34"/></clipPath>
+  <g id="valve">
+   <rect x="-13" y="-41" width="26" height="19" rx="4" fill="url(#gateMetal)" stroke="#13223c" stroke-width="3"/>
+   <rect x="-36" y="-27" width="72" height="54" rx="10" fill="url(#orange)" stroke="#111c37" stroke-width="3"/>
+   <path d="M-36 -9H-26L-18 -17H18L26 -9H36V9H26L18 17H-18L-26 9H-36Z" fill="#071c32" stroke="#763a1e" stroke-width="2"/>
+   <path d="M-36 -8H-26L-18 -16H18L26 -8H36V8H26L18 16H-18L-26 8H-36Z" fill="currentColor" opacity=".18"/>
+   <path d="M-17 17H17M-17 -17H17" stroke="#ffda87" stroke-width="2"/>
+   <use href="#bolt" x="-27" y="-18"/><use href="#bolt" x="27" y="-18"/>
+   <use href="#bolt" x="-27" y="18"/><use href="#bolt" x="27" y="18"/>
+  </g>
+  <!-- Full travel covers 32 drawing units, or 1.6 units per 5% step. -->
+  <g id="gate">
+   <path d="M-15 -34H15V-5L12 0H-12L-15 -5Z" fill="url(#gateMetal)" stroke="#142744" stroke-width="2"/>
+   <path d="M-11 -5H11" stroke="#516482" stroke-width="2"/>
+   <path d="M-11 -1H11" stroke="#ffc14f" stroke-width="2"/>
+  </g>
+  <g id="shut">
+   <circle r="11" fill="#a02434" stroke="#ffbc9f" stroke-width="1.6"/>
+   <path d="M-4 -4L4 4M4 -4L-4 4" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g id="base">
+   <path d="M-39 -43H39L50 -6H-50Z" fill="url(#dark)" stroke="#131b37" stroke-width="4"/>
+   <path d="M-24 -40H24L30 -8H-30Z" fill="url(#steel)"/>
+   <rect x="-54" y="-13" width="108" height="18" rx="5" fill="url(#steel)" stroke="#122244" stroke-width="3"/>
+   <use href="#bolt" x="-42" y="-5"/><use href="#bolt" x="42" y="-5"/>
+  </g>
+  <g id="blade"><path d="M-8 -11Q-32 -32 -3 -57Q6 -59 18 -54Q-2 -40 6 -14Z" fill="url(#white)" stroke="#222e54" stroke-width="2"/></g>
+  <g id="rim">
+   <path d="M0 -102h24Q28 -102 28 -95V95Q28 102 24 102H0Z" fill="url(#steel)" stroke="#1c3154" stroke-width="3"/>
+   <rect x="-4" y="-106" width="23" height="212" rx="6" fill="url(#shell)" stroke="#223459" stroke-width="3"/>
+   <path d="M0 -98V96M16 -98V96" stroke="#e0f4ff" stroke-opacity=".54" stroke-width="2"/>
+   <use href="#bolt" x="7" y="-82"/><use href="#bolt" x="7" y="82"/>
+   <rect x="1" y="-30" width="13" height="60" rx="6" fill="#213353"/><rect x="4" y="-25" width="7" height="50" fill="#62ddff" rx="4"/>
+  </g>
+  <clipPath id="inside"><rect x="351" y="155" width="498" height="176" rx="87"/></clipPath>
+ </defs>
+ <g id="drift"><use href="#sat" transform="translate(851 71) rotate(19) scale(.65)"/></g>
+ <g id="storm" opacity="0">
+  <circle cx="710" cy="58" r="203" fill="url(#sun)"/>
+  <path d="M695 58L388 226 496 228ZM708 70L575 332 653 332ZM721 69L854 325 969 331Z" fill="#ffb66b" opacity=".15"/>
+ </g>
+ <g stroke="#102146" stroke-width="5" fill="url(#steel)">
+  <path d="M122 244L26 148M1069 247L1178 135" fill="none" stroke="#8295b8" stroke-width="15"/>
+  <path d="M116 283L26 363M1088 280L1185 373" fill="none" stroke="#8295b8" stroke-width="12"/>
+ </g>
+ <use href="#solar" transform="translate(21 176) rotate(-29) scale(.94)"/>
+ <use href="#solar" transform="translate(1173 167) rotate(32) scale(1.12)"/>
+ <use href="#solar" transform="translate(8 341) rotate(24) scale(.84)"/>
+ <use href="#solar" transform="translate(1180 340) rotate(-23) scale(.84)"/>
+ <rect x="66" y="360" width="1068" height="30" fill="url(#truss)"/>
+ <rect x="66" y="351" width="1068" height="11" rx="5" fill="url(#steel)" stroke="#142342" stroke-width="3"/>
+ <rect x="67" y="387" width="1066" height="8" rx="4" fill="url(#steel)" stroke="#142342" stroke-width="2"/>
+ <use href="#base" transform="translate(132 351)"/><use href="#base" transform="translate(1067 351)"/>
+ <use href="#base" transform="translate(450 351)"/><use href="#base" transform="translate(750 351)"/>
+ <use href="#pipe" x="146" y="243" color="#56dfff"/><use href="#pipe" x="839" y="243" color="#60facc"/>
+ <g fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+  <path id="pipeIn" stroke="#73edff"/><path id="pipeOut" stroke="#80ffca"/>
+ </g>
+ <use href="#socket" x="338" y="243"/><use href="#socket" x="862" y="243"/>
+ <g id="inletHardware" transform="translate(266 243)" color="#53daff">
+  <use href="#valve"/>
+  <path class="stream" stroke="currentColor" fill="none" stroke-dasharray="5 8"/>
+  <g clip-path="url(#gateTravel)"><use class="gate" href="#gate"/></g>
+  <use class="shut" href="#shut"/>
+  <g transform="translate(0 -58)">
+   <use href="#wheel"/><use class="arc" href="#sweep" stroke="currentColor"/><use class="knob" href="#knob"/>
+   <circle class="valve-handle" r="30" fill="transparent"><title>Drag to adjust inlet opening</title></circle>
+  </g>
+ </g>
+ <g id="outletHardware" transform="translate(934 243)" color="#60efbd">
+  <use href="#valve"/>
+  <path class="stream" stroke="currentColor" fill="none" stroke-dasharray="5 8"/>
+  <g clip-path="url(#gateTravel)"><use class="gate" href="#gate"/></g>
+  <use class="shut" href="#shut"/>
+  <g transform="translate(0 -58)">
+   <use href="#wheel"/><use class="arc" href="#sweep" stroke="currentColor"/><use class="knob" href="#knob"/>
+   <circle class="valve-handle" r="30" fill="transparent"><title>Drag to adjust outlet opening</title></circle>
+  </g>
+ </g>
+ <!-- The compressor and its motor -->
+ <g transform="translate(126 243)">
+  <rect x="-65" y="-93" width="130" height="186" rx="34" fill="url(#shell)" stroke="#132448" stroke-width="5"/>
+  <rect x="-74" y="-62" width="148" height="130" rx="19" fill="url(#steel)" stroke="#152345" stroke-width="4"/>
+  <rect x="-53" y="-81" width="106" height="11" rx="4" fill="url(#vents)"/>
+  <circle r="79" fill="url(#orange)" stroke="#162143" stroke-width="5"/>
+  <circle r="68" fill="url(#steel)" stroke="#74351f" stroke-width="3"/>
+  <circle r="60" fill="#0a1530" stroke="#b5c8df" stroke-width="2"/>
+  <g id="fan">
+   <use href="#blade"/><use href="#blade" transform="rotate(45)"/><use href="#blade" transform="rotate(90)"/><use href="#blade" transform="rotate(135)"/>
+   <use href="#blade" transform="rotate(180)"/><use href="#blade" transform="rotate(225)"/><use href="#blade" transform="rotate(270)"/><use href="#blade" transform="rotate(315)"/>
+  </g>
+  <circle r="22" fill="url(#steel)" stroke="#121e40" stroke-width="3"/>
+  <circle r="14" fill="url(#orange)" stroke="#783727" stroke-width="2"/>
+  <path d="M1 -10L-6 1H-1L-3 10L7 -3H1L4 -10Z" fill="#4c2c1a"/>
+  <use href="#bolt" x="-51" y="-51"/><use href="#bolt" x="-51" y="51"/><use href="#bolt" x="51" y="-51"/><use href="#bolt" x="51" y="51"/>
+  <rect x="-25" y="71" width="50" height="17" rx="7" fill="#0b182e" stroke="#8098b7" stroke-width="2"/>
+  <g id="motorLights" color="#69f6d3"><use href="#lamp" x="-14" y="79"/><use href="#lamp" y="79"/><use href="#lamp" x="14" y="79"/></g>
+ </g>
+ <!-- Crew airlock, aerial and astronaut -->
+ <g transform="translate(1070 242)">
+  <path d="M23 -86V-139" stroke="#2d3e6c" stroke-width="10"/><path d="M23 -86V-139" stroke="#c1d1e3" stroke-width="5"/>
+  <use href="#lamp" x="23" y="-141" color="#ff8152"/>
+  <rect x="-47" y="-116" width="94" height="57" rx="21" fill="url(#steel)" stroke="#102145" stroke-width="4"/>
+  <rect x="-26" y="-109" width="52" height="12" rx="4" fill="#102340"/>
+  <use href="#lamp" x="-14" y="-103" color="#ffd752"/><use href="#lamp" y="-103" color="#ffd752"/><use href="#lamp" x="14" y="-103" color="#ffd752"/>
+  <rect x="-71" y="-96" width="142" height="188" rx="55" fill="url(#white)" stroke="#0f2044" stroke-width="5"/>
+  <rect x="-76" y="-47" width="152" height="89" rx="9" fill="url(#orange)" stroke="#162448" stroke-width="3"/>
+  <rect x="-52" y="56" width="104" height="30" rx="6" fill="url(#steel)" stroke="#243961" stroke-width="3"/>
+  <rect x="-35" y="66" width="70" height="12" rx="5" fill="url(#vents)"/>
+  <circle cy="-4" r="67" fill="url(#steel)" stroke="#243457" stroke-width="4"/>
+  <circle cy="-4" r="57" fill="url(#visor)" stroke="#111d38" stroke-width="4"/>
+  <circle id="crewLight" cy="-4" r="55" fill="none" stroke="#6bffd0" stroke-width="3"/>
+  <use href="#bolt" x="-44" y="-48"/><use href="#bolt" x="44" y="-48"/><use href="#bolt" x="-44" y="40"/><use href="#bolt" x="44" y="40"/>
+  <g id="pilot">
+   <path d="M-29 36Q-22 18 0 20T29 36Q0 53 -29 36" fill="url(#white)" stroke="#0b1935" stroke-width="2"/>
+   <rect x="-12" y="28" width="24" height="11" rx="3" fill="#f99645" stroke="#122142" stroke-width="2"/>
+   <use href="#kenHelmet" transform="translate(0 4) scale(.447)"/>
+  </g>
+  <path d="M-46 -27Q-34 -52 -8 -53" stroke="#bfe8ff" stroke-width="5" fill="none" opacity=".7" stroke-linecap="round"/>
+ </g>
+ <!-- Tank frame, illuminated gas and visor -->
+ <g id="vessel">
+  <rect x="333" y="140" width="534" height="206" rx="102" fill="url(#shell)" stroke="#111e41" stroke-width="5"/>
+  <rect x="346" y="149" width="508" height="188" rx="94" fill="url(#dark)" stroke="#273d61" stroke-width="3"/>
+  <g clip-path="url(#inside)">
+   <rect x="351" y="155" width="499" height="176" fill="url(#ocean)"/>
+   <rect id="glow" x="351" y="155" width="499" height="176" fill="#0bcffe" opacity=".09"/>
+   <g id="tracers" fill="none" stroke-linecap="round"></g>
+   <path id="wind" d="" stroke="#a8f6ff" fill="none" stroke-width="2" opacity=".7"/>
+   <rect x="351" y="155" width="499" height="176" fill="url(#glass)"/>
+   <path d="M357 202Q405 114 687 155L614 169Q383 168 357 202Z" fill="#adf8ff" opacity=".25"/>
+   <path d="M439 325Q597 306 775 325L779 341L395 337Z" fill="#87edff" opacity=".14"/>
+  </g>
+  <rect x="351" y="155" width="498" height="176" rx="87" fill="none" stroke="#69e4ff" stroke-width="2"/>
+  <use href="#rim" transform="translate(424 243)"/><use href="#rim" transform="translate(776 243) scale(-1 1)"/>
+  <path d="M465 145H735" stroke="white" stroke-width="3" stroke-linecap="round"/>
+ </g>
+ <g id="tankTag">
+ <rect x="535" y="129" width="130" height="23" rx="6" fill="url(#steel)" stroke="#152345" stroke-width="3"/>
+ <rect x="542" y="133" width="116" height="15" rx="5" fill="#142440"/>
+ <text id="tankName" x="600" y="145" text-anchor="middle" fill="#d7f5ff" font-size="12" letter-spacing="1.4" font-weight="800">100 L AIR</text>
+ </g>
+ <g id="meter" text-anchor="middle">
+  <rect x="468" y="171" width="264" height="144" rx="26" fill="#041b38" fill-opacity=".89" stroke="#88deff" stroke-opacity=".48" stroke-width="2"/>
+  <text id="pressureName" x="600" y="196" font-size="15" letter-spacing="2.5" fill="#bceeff" font-weight="700">TANK PRESSURE</text>
+  <text id="pressure" x="598" y="245" fill="#f7fcff" font-weight="800" font-size="51" letter-spacing="-1">210<tspan font-size="25"> kPa</tspan></text>
+  <g id="dial"><g stroke="#071733" stroke-width="2">
+   <rect x="488" y="259" width="224" height="17" rx="8" fill="#ff945a"/>
+   <path d="M490 262Q491 260 497 260H556V275H497Q490 275 490 268Z" fill="#48b6ff" stroke="none"/>
+   <rect x="555" y="259" width="90" height="17" rx="3" fill="#58f0a5"/>
+  </g>
+  <path id="needle" d="M-8 253H8L3 261V278Q3 281 0 281T-3 278V261Z" fill="white" stroke="#132342" stroke-width="2.3" transform="translate(600 0)"/>
+  </g>
+  <text id="range" x="600" y="302" font-size="17" fill="#77ffc4" font-weight="750">Goal 190–230 kPa</text>
+ </g>
+ <g fill="#f1f7ff" font-weight="800" text-anchor="middle" font-size="15" letter-spacing="1.4">
+  <g fill="#101e3d" stroke="#6888bb" stroke-width="2">
+   <rect x="61" y="358" width="135" height="35" rx="10"/><rect x="985" y="358" width="168" height="35" rx="10"/>
+   <rect x="470" y="358" width="260" height="35" rx="10"/>
+  </g>
+  <text id="pumpLabel" x="129" y="381">PUMP</text>
+  <text x="1069" y="381">KEN’S POD</text>
+  <text x="600" y="381" id="flowLabel" fill="#83edff">AIR TANK</text>
+ </g>
+ <g id="escapes" style="display:none">
+  <circle cx="739" cy="117" r="45" fill="transparent"/>
+  <path d="M735 146L721 127 736 130 724 109 747 120 747 103 755 127" fill="#ffb950" stroke="#7c3d2e" stroke-width="2"/>
+  <path id="puff" d="M741 117l-25-48M747 116l1-52M752 119l17-50" stroke="#c0faff" stroke-width="6" stroke-linecap="round" stroke-dasharray="5 13" fill="none"/>
+ </g>
+ <g id="warningIcon" transform="translate(127 242)" style="display:none">
+  <circle r="41" stroke="#ffb568" stroke-width="3" fill="#481727"/>
+  <path id="lightning" d="M4 -30L-18 4H-3L-8 30L19 -7H4L11 -30Z" fill="#ffd966"/>
+  <path id="snowflake" d="M0 -24V24M-21 -12L21 12M-21 12L21 -12M-8 -20L0 -13L8 -20M-8 20L0 13L8 20M-21 -3L-13 -8L-12 -17M-21 3L-13 8L-12 17M21 -3L13 -8L12 -17M21 3L13 8L12 17" stroke="#88efff" stroke-width="4" fill="none"/>
+  <path d="M-25 -24L25 25" stroke="#ff6041" stroke-width="7" stroke-linecap="round"/>
+ </g>
+ <g id="thermalLights" transform="translate(600 323) scale(.78 .58)" style="display:none">
+  <path d="M-180 0H-147L-139 -12L-131 10L-123 -10L-116 0H-90M90 0H116L123 -10L131 10L139 -12L147 0H180" stroke="currentColor" fill="none" stroke-width="6" stroke-linejoin="round"/>
+ </g>
+</svg>

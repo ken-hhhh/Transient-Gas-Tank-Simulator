@@ -2,9 +2,57 @@
 
 Transient thermodynamic analysis of an aerospace gas storage tank using Python.
 
+## Orbit Rescue
+
+Run `streamlit run app.py` to open the game. **Play** starts a fictional
+rescue on the International Space Station. Choose **Skip to thermodynamics
+practice** or open `?view=practice` for the original simulator.
+
+In **Air for Ken**, use the pump slider or the + and − buttons
+to keep the white marker in the green. When more crew members need air,
+increase the pump speed. Ease off when demand drops.
+
+Pip explains what to change as the flight progresses. **Guide** pauses
+the flight and compares the current air supply with crew demand. The
+lesson below the controls explains what is happening in the tank.
+**Learn more** opens Free Play. Select the Orbit Rescue logo during a
+flight to pause and return to the title. **Sound** controls the original
+space music and mission effects. Music starts after you press Play or
+open Sound and plays locally in the browser.
+
+Earn at least one star to see Professor Penkova's animated congratulations.
+With mission sounds on, a short computer-generated voice clip says
+“Excellent!” The illustration and message are part of the game.
+
+Drag the dial or slider at either valve, or use **−** and **+** for steps of
+5 percentage points. The metal gate lifts as the valve opens. The dial shows
+the opening even when no air is moving. A red × means the valve is closed.
+On small screens the sliders and buttons sit just below the diagram.
+The blue inlet admits air and the green outlet
+supplies the crew. Check the actual flows in g/s. The crew regulator only
+draws the requested amount, even when the outlet can pass more.
+
+**Missions** offers four timed flights and a sandbox. Each flight adds a new
+problem, from a leaking tank to a power outage or a failed cooler. You earn
+points for the fraction of the flight spent meeting the crew's flow request
+with the storage tank between 190 and 230 kPa. Solar storm also requires
+10–50 °C. Complete repairs and score 70, 85 or 97 points for one, two or
+three stars. Best stars are stored locally when browser storage is available.
+
+**Workshop** lets you change tank volume, compressor pressure and cooling
+capacity. **Engineering** shows live plots, energy and mass balances. The
+game uses the receiver's air properties and valve parameters. A browser-side
+solver advances the same mass and energy equations in 0.02 s steps. Pressure
+is absolute. Mission ranges describe a fictional supply tank, separate from
+the crew cabin. The animation illustrates flow direction and relative rate.
+
+Run `python -m unittest verification_orbit` to check the game. The physics
+and playability tests use Node.js when installed. Playing only requires
+the usual Streamlit environment and a browser.
+
 ## Operating the receiver
 
-Start the app with `streamlit run app.py`. In **Free Play**, set the supply and
+In **Free Play**, set the supply and
 discharge pressures and the valve openings, then run the simulation. **Apply
 valves & advance** carries the final gas state into the next interval so you can
 fill, isolate, and vent one vessel. **Prescribed mass flow** accepts inlet and

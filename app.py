@@ -1,23 +1,32 @@
 import math
 import streamlit as st
-import matplotlib.pyplot as plt
+
+from orbit import show_game
+
+
+def go_to(view):
+    st.query_params["view"] = view
+
+
+route = st.query_params.get("view", "orbit")
+st.set_page_config(
+    page_title="Orbit Rescue" if route == "orbit" else "Transient Gas Tank Simulator",
+    layout="wide",
+)
+
+# Keep the game's first screen independent of the scientific plotting stack.
+if route == "orbit":
+    show_game(lambda: go_to("practice"))
+    st.stop()
 
 from solver import simulate_tank
 from receiver_flow import display_indices, receiver_frames
 from rig_physics import ValveBank
 from gas_properties import get_gas_properties
-from cng_fill import show_cng_fill_challenge
-from device_lab import show_device_lab
 from validation import supported_gases
-from visualization import plot_results
 from web_animation import create_tank_display
 from tank_instruments import MissionInstrument
 import mission
-
-st.set_page_config(
-    page_title="Transient Gas Tank Simulator",
-    layout="wide"
-)
 
 st.html("""
 <style>
@@ -28,7 +37,9 @@ st.html("""
     .lab-title i::after {left:auto;right:5px}
     #simulator-title {font:650 clamp(1.2rem,2.4vw,1.9rem)/1.15 system-ui;letter-spacing:-.05em;margin:0;padding:0}
     .lab-title span {margin-left:auto;font:600 .72rem ui-monospace,Consolas,monospace;letter-spacing:.09em}
-    [data-testid="stMain"] .block-container {max-width:1550px;padding-inline:clamp(.8rem,2.4vw,2.6rem);padding-top:3.1rem}
+    [data-testid="stMain"] .block-container {max-width:1550px;padding-inline:clamp(.8rem,2.4vw,2.6rem);padding-top:4rem}
+    [data-testid="stMetricValue"] {font-size:clamp(1rem,1.55vw,1.55rem);white-space:normal}
+    [data-testid="stMetricValue"] > div {white-space:normal;overflow-wrap:anywhere}
     [data-testid="stSidebar"] [data-testid="stForm"] {padding:.3rem 0;border:0}
     [data-testid="stSidebar"] .stMainBlockContainer {padding-top:2rem}
     div[data-testid="stVerticalBlock"] {row-gap:.75rem}
@@ -49,13 +60,16 @@ for key, default in {
 
 missions = ["CNG Filling Challenge", "Pressure Target Challenge", "Internal Energy Target Challenge",
             *mission.PRESSURE_SCENARIOS]
-initial_view = {"cng-fill": "Mission Mode", "devices": "Device Lab"}.get(st.query_params.get("view"), "Free Play")
-workspace = st.segmented_control(
-    "Workspace", ["Free Play", "Mission Mode", "Device Lab"], required=True,
-    default=initial_view,
-    key="workspace", label_visibility="collapsed",
-)
+initial_view = {"cng-fill": "Mission Mode", "devices": "Device Lab"}.get(route, "Free Play")
+with st.container(horizontal=True):
+    st.button("← Orbit Rescue", on_click=go_to, args=("orbit",))
+    workspace = st.segmented_control(
+        "Workspace", ["Free Play", "Mission Mode", "Device Lab"], required=True,
+        default=initial_view, key="workspace", label_visibility="collapsed",
+    )
+
 if workspace == "Device Lab":
+    from device_lab import show_device_lab
     show_device_lab(st.session_state.mode_results.get("Free Play"))
     st.stop()
 
@@ -74,6 +88,7 @@ else:
                                   key="flow_model") == "Pressure-driven valves"
 
 if mode == "CNG Filling Challenge":
+    from cng_fill import show_cng_fill_challenge
     show_cng_fill_challenge()
     st.stop()
 
@@ -353,6 +368,14 @@ else:
                                   provisional=True)["score"]
 
     # Store one playback per run. Valve continuations inherit the tracer positions.
+    # A fresh run can replay the last identical air flow without re-rendering
+    # the cutaway. A continuation always carries the previous tracer positions.
+    if ("flow_frames" not in result and not advance and previous
+            and "flow_frames" in previous and previous["start_time"] == 0
+            and all(previous[k] == result[k] for k in ("V", "m_in", "m_out", "port_history"))
+            and previous["histories"][:2] == result["histories"][:2]):
+        result["flow_frames"] = previous["flow_frames"]
+        result["flow_seeds"] = previous["flow_seeds"]
     if "flow_frames" not in result:
         rates = result.get("port_history")
         if rates is None:
@@ -424,19 +447,15 @@ else:
         st.divider()
         st.subheader(f"Gas Properties — {gas}")
         g1, g2, g3, g4 = st.columns(4)
-        g1.metric("Gas Constant (R)", f"{R:.4f} kJ/kg·K")
-        g2.metric("Specific Heat (Cp)", f"{C_p:.4f} kJ/kg·K")
-        g3.metric("Specific Heat (Cv)", f"{C_v:.4f} kJ/kg·K")
+        g1.metric("Gas Constant (R)", f"{R:.4f} kJ/(kg·K)")
+        g2.metric("Specific Heat (Cp)", f"{C_p:.4f} kJ/(kg·K)")
+        g3.metric("Specific Heat (Cv)", f"{C_v:.4f} kJ/(kg·K)")
         g4.metric("Heat Capacity Ratio", f"{C_p / C_v:.4f}")
         st.divider()
 
         st.subheader("Simulation Results")
-        fig = plot_results(
-            time_history, mass_history, energy_history,
-            temperature_history, pressure_history
-        )
-        st.pyplot(fig)
-        plt.close(fig)
+        from web_animation import result_charts
+        st.iframe(result_charts(result["histories"]), alt="Mass, internal energy, temperature and pressure versus time")
 
 
 if mode == "Free Play":

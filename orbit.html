@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit Rescue · Air supply</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f4f8ff;--soft:#b7c9e9;--sky:#65dfff;--gold:#ffd15a;--mint:#61f3bc;--edge:#354465;--panel:#141f3d}
+body{margin:0;background:#0d171e;color:var(--ink);font:15px/1.4 "Segoe UI",system-ui,sans-serif}
+h1,h2,h3,p,dl,dd,figure{margin:0}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{display:inline-flex;justify-content:center;align-items:center;gap:8px;cursor:pointer;font-weight:700;background:#243457;border:1px solid #41557e;border-radius:12px;padding:9px 15px;line-height:1.2;min-height:42px;box-shadow:inset 0 1px #ffffff0b,0 2px #050b1b}
+button:hover:not(:disabled){filter:brightness(1.18)}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+button:disabled{cursor:default;opacity:.45}
+button[aria-pressed=true],.chosen{color:#8beaff;border-color:#57cffa;background:#143d61}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button svg,.icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+#game{isolation:isolate;position:relative;max-width:1480px;margin:auto;background:var(--panel);border-radius:20px;border:1px solid #384c74;overflow:hidden;font-variant-numeric:tabular-nums}
+.top,.row,.toolbar,.word,.read,.objective,.score,.guide,.actions,.control>div,.gauge,.overlay-head,.cards button,.status,.switches{display:flex;align-items:center}
+.top,.objective,.overlay-head,.status,.control>div{justify-content:space-between}
+.top{padding:10px 20px;background:linear-gradient(105deg,#202e54,#111c37);border-bottom:1px solid #405277;gap:8px}
+.word{font:italic 1000 clamp(18px,2.3vw,30px)/1 "Arial Black","Segoe UI",sans-serif;letter-spacing:-1.2px;white-space:nowrap;text-shadow:0 3px #080e26}
+.word span{color:var(--gold);margin-left:6px}
+.word svg{width:54px;height:46px;margin-right:8px}
+.toolbar{gap:9px}
+.toolbar button{background:transparent;box-shadow:none;border-color:transparent;font-size:14px;padding:8px 12px;min-height:38px;color:#d9e6ff}
+.toolbar button:hover,.toolbar button[aria-pressed=true]{background:#2a3b60;color:white}
+.toolbar button svg{color:#8fc6f7}
+#mute,#reset,.close{width:42px;padding:0;aspect-ratio:1}
+#mute{background:#213154;border-color:#435373}
+#mute[aria-pressed=true] svg{color:var(--mint)}
+.space{position:relative;background:#040d23;overflow:hidden}
+.diagram,.art{position:relative}
+#sky,#rig{display:block;width:100%;height:auto}
+#sky{position:absolute;inset:0;height:100%}
+#rig{position:relative;overflow:visible}
+/* Centers follow the valve wheels at (266,185) and (934,185) in the cutaway. */
+.throttle{position:absolute;top:45.122%;width:11.8%;transform:translate(-50%,-50%);display:flex;justify-content:space-between;align-items:center;color:var(--port)}
+#inletThrottle{left:22.167%;--port:var(--sky)}
+#outletThrottle{left:77.833%;--port:var(--mint)}
+.throttle button{padding:0 0 3px;min-height:0;width:clamp(31px,3.2vw,46px);aspect-ratio:1;font-size:clamp(23px,2.1vw,30px);line-height:1;background:linear-gradient(#223c61,#10203d);border:2px solid var(--port);border-radius:50%;box-shadow:0 3px #050d23,0 0 0 2px #0a1830}
+.throttle button:disabled{opacity:1;color:#8095ad;border-color:#657e99;background:#17263e}
+.valve-setting{position:absolute;top:calc(50% + min(7.9vw,117px));left:3%;width:94%;background:#091831f5;box-shadow:0 3px 8px #0006;border:1px solid #557598;border-radius:12px;padding:4px 8px 0}
+.throttle output{display:flex;justify-content:space-between;white-space:nowrap;font-weight:700;font-size:clamp(12px,1.12vw,16px);line-height:1.25}
+.throttle b{display:inline-block;color:#fff;min-width:4ch;text-align:right}
+.throttle.closed b{color:#ff927e}
+.valve-handle{touch-action:none;cursor:grab}
+.valve-handle:active{cursor:grabbing}
+@media(min-width:901px){
+ .throttle{pointer-events:none}
+ .throttle button,.valve-setting{pointer-events:auto}
+}
+.throttle .valve-setting input{display:block;height:clamp(24px,2.45vw,34px);--bar:linear-gradient(to right,var(--port) var(--pct),#2c4263 var(--pct))}
+.valve-setting input[type=range]::-webkit-slider-runnable-track{height:7px;box-shadow:0 0 0 1px #48638c}
+.valve-setting input[type=range]::-webkit-slider-thumb{margin-top:-6px;width:19px;height:19px;border:4px solid var(--port)}
+.valve-setting input[type=range]::-moz-range-track{height:7px;box-shadow:0 0 0 1px #48638c}
+.valve-setting input[type=range]::-moz-range-thumb{width:11px;height:11px;border:4px solid var(--port)}
+.objective{position:absolute;top:0;left:0;width:100%;z-index:2;padding:clamp(12px,1.7vw,25px) 2.4% 0;align-items:flex-start;gap:10px;pointer-events:none;text-shadow:0 2px 5px #050a22}
+.eyebrow,dt,.micro{font-size:12px;letter-spacing:1.3px;font-weight:800;text-transform:uppercase;color:#a1b7dc}
+.eyebrow{color:#83dfff;line-height:1.1}
+.eyebrow span{margin-right:9px;color:var(--gold)}
+h1{font-weight:800;letter-spacing:-.85px;font-size:clamp(22px,2.35vw,34px);line-height:1.18;margin:5px 0}
+#goal{font-size:clamp(13px,1.22vw,17px);font-weight:500;color:#dce9ff;max-width:56vw}
+.score{padding:9px 15px;gap:17px;background:#0d1834e8;border-radius:18px;border:1px solid #3a4d77;box-shadow:0 4px 16px #05082066}
+.clock{position:relative;width:61px;aspect-ratio:1;display:grid;place-items:center;font-weight:800;font-size:20px}
+.clock svg{position:absolute;inset:0;transform:rotate(-90deg)}
+#arc{stroke-dasharray:100;stroke-linecap:round}
+#stars{display:flex;gap:3px;margin-bottom:3px}
+#stars svg{width:26px;height:26px}
+.star{fill:#344264;stroke:#697799;stroke-width:1.5}
+.star.lit{fill:#ffce4a;stroke:#fff1a0;filter:drop-shadow(0 0 6px #ffb02877)}
+#elapsed{font-weight:bold;white-space:nowrap}
+#mobile{display:none}
+#points{font-weight:800;color:#fbfdff;font-size:16px}
+#points+span{color:#acbfe2;font-size:13px}
+.read{padding:9px 2.5%;gap:12px;background:linear-gradient(#0c1830,#0e1b36);border-block:1px solid #304665}
+.read>div{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap}
+.read>div+div{border-left:1px solid #324663}
+.read .icon{color:var(--sky);width:23px;height:23px}
+.read>div:nth-child(2) svg{color:#ff9968}
+.read>div:nth-child(3) svg{color:#b5a1ff}
+.read>div:last-child svg{color:var(--mint)}
+.read span{color:var(--soft);font-size:14px;font-weight:550}
+.read b{font-size:clamp(15px,1.4vw,19px)}
+.read small{font-weight:500;color:var(--soft);font-size:.82em}
+.guide{background:linear-gradient(96deg,#253b62,#172647);padding:9px 2.3%;gap:13px;border-bottom:1px solid #3a4a70;min-height:64px}
+.guide svg{width:48px;flex:none}
+#hint{font-weight:550;color:#f1f7ff;flex:1}
+.guide strong{color:var(--sky)}
+.guide.alert{background:linear-gradient(100deg,#5d3127,#291e38)}
+.alert strong{color:#ffca78}
+#repair,.primary{background:linear-gradient(#ffe484,#ffbe39);color:#2b2107;border:1px solid #fff1a5;box-shadow:inset 0 -2px #ffab35,0 4px #a45f13,0 7px 14px #020c2070}
+.deck{display:flex;align-items:center;gap:4%;padding:16px 2.6% 20px;background:linear-gradient(120deg,#192848,#101c38)}
+#controls{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:15px 24px}
+.control{min-width:0}
+.control>div{font-size:16px;font-weight:700;margin-bottom:6px}
+.control output{color:var(--sky);font-weight:800;font-size:17px}
+.gauge{gap:14px}
+.gauge button{font-size:23px;min-height:40px;width:44px;flex:none;text-align:center;padding:0 0 2px}
+input[type=range]{appearance:none;height:36px;width:100%;min-width:0;margin:0;cursor:pointer;background:transparent;--bar:linear-gradient(to right,#4cc5ff 0%,#56ebcd var(--pct),#0c1731 var(--pct))}
+input[type=range]::-webkit-slider-runnable-track{height:14px;border-radius:12px;background:var(--bar);box-shadow:0 0 0 2px #42547b}
+input[type=range]::-webkit-slider-thumb{appearance:none;margin-top:-8px;width:30px;height:30px;border-radius:50%;background:#eefbff;box-shadow:0 3px 8px #031226aa;border:6px solid #5abcfb}
+input[type=range]::-moz-range-track{height:14px;border-radius:12px;background:var(--bar);box-shadow:0 0 0 2px #42547b}
+input[type=range]::-moz-range-thumb{height:18px;width:18px;border-radius:50%;background:white;border:6px solid #5abcfb}
+#thermal{--bar:linear-gradient(to right,#54bcff,#d8e9f6,#ff895b)}
+.actions{gap:13px}
+.primary{font-size:18px;min-height:54px;min-width:196px;border-radius:15px;font-weight:800}
+#reset{height:54px;width:54px}
+#play.pause{background:#283d69;box-shadow:0 4px #08102b;border-color:#7287ba;color:#f3f9ff}
+#events{border-top:1px solid var(--edge);padding:12px 2.6%}
+.switches{gap:8px;flex-wrap:wrap}
+.switches button[aria-pressed=true]{background:#572d28;color:#ffcc95;border-color:#ffac66}
+#engineering{padding:18px 2.6%;background:#0c152d;border-top:1px solid var(--edge)}
+#engineering h2{font-size:20px}
+#engineering .row{gap:18px;margin:16px 0;align-items:stretch}
+#engineering figure,.formulas{background:#101f3b;border:1px solid var(--edge);border-radius:14px;padding:13px;flex:1;min-width:0}
+figcaption,.formulas p{font-size:14px;color:var(--soft)}
+canvas{display:block;width:100%;height:160px}
+.formulas{display:grid;gap:9px}
+.formulas strong{font:600 15px/1.5 Consolas,monospace;color:var(--sky)}
+.formulas p{margin-top:2px}
+details{margin-top:8px;color:var(--soft);font-size:14px}
+summary{cursor:pointer;font-weight:bold}
+#dialog{position:absolute;inset:0;background:#040c20cc;backdrop-filter:blur(6px);z-index:5;display:flex;justify-content:center;align-items:flex-start;padding:16px;overflow:auto}
+.modal{width:min(660px,100%);padding:22px;border:1px solid #546b9a;border-radius:22px;background:linear-gradient(130deg,#20345c,#111e3e);box-shadow:0 20px 70px #02091d99;margin-top:clamp(0px, (100% - 920px)*.17, 70px)}
+.modal h2{font-size:25px;letter-spacing:-.6px}
+.modal h3{font-size:16px;margin:15px 0 7px}
+.modal p{color:#cedeef;margin:9px 0 13px}
+.cards{display:grid;gap:9px;margin-top:14px}
+.cards button{justify-content:flex-start;text-align:left;gap:14px;padding:13px;border-radius:14px;background:#17294c}
+.cards button.chosen,.choice .chosen{background:#183f5b;border-color:#62e3fe}
+.cards b{font-size:18px;color:#b0dbff;font-weight:800}
+.cards span{flex:1;font-size:17px}
+.cards small{display:block;font-size:13px;color:var(--soft);font-weight:500;margin-top:4px}
+.cards button em{color:var(--gold);font-style:normal;font-size:20px;letter-spacing:3px}
+.choice{display:flex;gap:10px}
+.choice button{flex:1;min-height:58px;flex-direction:column;gap:4px}
+.choice small{color:var(--soft);font-weight:500}
+.modal .actions{margin-top:20px;flex-wrap:wrap}
+#result{text-align:center}
+#result svg{width:60px;margin:4px;overflow:visible}
+#result .portrait{width:112px;display:block;margin:0 auto 4px}
+#pilot[data-alert=true],#result[data-alert=true]{--ken-happy:0;--ken-worried:1}
+@media(prefers-reduced-motion:no-preference){
+ .ken-eyes{transform-origin:0 -25px;animation:blink 4.6s ease-in-out infinite}
+ @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.12)}}
+}
+@media(prefers-reduced-motion:no-preference){
+ #result svg:has(.lit){animation:pop .55s cubic-bezier(.18,1.5,.36,1) both}
+ #result svg:nth-child(2){animation-delay:.12s}#result svg:nth-child(3){animation-delay:.24s}
+ @keyframes pop{from{transform:scale(.2) rotate(-33deg);opacity:0}to{transform:none;opacity:1}}
+}
+#result h2{font-size:32px}
+#result .actions{justify-content:center}
+#result .micro{color:var(--gold)}
+#result p{font-size:17px}
+.results{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.results div{padding:12px 5px;border-radius:12px;background:#0b1830}
+.results dd{font-size:21px;font-weight:bold}
+#game:has(#dialog:not([hidden])){min-height:var(--modal-height,500px)}
+/* The cutaway keeps a common coordinate system. Small screens move the HUD above it. */
+@media(max-width:1100px){
+ .score{padding:6px 10px;gap:10px}.clock{width:48px;font-size:17px}
+ #stars svg{width:20px;height:20px}#stars{margin:0}
+}
+@media(max-width:990px){
+ .toolbar{gap:4px}.toolbar button{padding:7px 9px}
+ .read>div{gap:6px}.read{gap:5px}.read span{font-size:12px}
+ .objective{padding-top:11px}#goal{font-size:13px;max-width:60vw}
+ .top{padding:8px 12px}.guide{font-size:14px}
+ .deck{gap:20px}#controls{gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(238px,100%),1fr))}
+}
+@media(max-width:900px){
+ #throttles{display:flex;gap:12px;padding:10px 2%;background:#101e3c;border-top:1px solid #35486c}
+ .throttle{position:static;transform:none;flex:1;display:grid;grid-template-columns:42px 1fr 42px;gap:6px;min-width:0}
+ .throttle+.throttle{border-left:1px solid var(--edge);padding-left:10px}
+ .throttle button{width:42px;flex:none;font-size:26px}
+ .valve-setting{position:static;background:none;box-shadow:none;width:auto;min-width:0;border:0;padding:0}
+ .throttle output{font-size:14px;text-align:center;gap:5px;justify-content:center}
+ .throttle .valve-setting input{height:32px}
+ .throttle b{min-width:0}
+ .objective{position:relative;padding:14px 13px 6px;background:#060e25}
+ .art{margin-top:-6%;clip-path:inset(18% 0 0)}#drift{display:none}
+ .read>div{display:grid;grid-template-columns:auto auto;gap:0 6px}
+ .read .icon{grid-row:span 2;width:19px}
+ .word svg{width:40px;margin-right:4px}.toolbar button{font-size:13px;padding:6px}
+ .toolbar button svg{width:16px}
+ .top{flex-wrap:wrap}
+ #engineering .row{display:grid}
+}
+@media(max-width:680px){
+ #mobile{display:flex;align-items:center;justify-content:space-between;padding:6px 3%;font-size:clamp(10px,3vw,14px);background:#142342}
+ #pressureName,#range,#meter>rect{display:none}
+ #pressure{transform-origin:600px 226px;transform:scale(1.6) translateY(-4px);filter:drop-shadow(0 3px 3px #00152f)}
+ #dial{transform-origin:600px 265px;transform:translateY(16px) scale(1.38,1.55)}
+ .top{justify-content:space-between;padding:6px 10px;gap:1px}
+ .word{font-size:20px}.word svg{height:36px}
+ .toolbar{width:100%;justify-content:space-between;order:3}
+ .toolbar button{min-height:34px;gap:5px}
+ #mute{position:absolute;top:7px;right:12px;min-height:32px;width:32px}
+ .actions .primary{min-width:0;flex:1}.deck{display:block;padding:10px 14px 16px}.deck .actions{margin-top:12px}
+ .primary,#reset{min-height:44px;height:44px;font-size:16px}
+ .guide{gap:8px;min-height:64px}.guide svg{width:38px}.guide #repair{font-size:13px;padding:7px}
+ #goal{max-width:none}.eyebrow{font-size:10px}.score{flex-direction:column;gap:1px;padding:5px 9px;flex:none}
+ .clock{font-size:17px;width:43px}#points{font-size:14px}#points+span{font-size:11px}
+ .read{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:7px}
+ .read>div{display:flex;gap:5px;justify-content:flex-start;padding-left:8px}.read>div:nth-child(3){border:0}
+ .read b{font-size:14px}.read span{font-size:12px}.read .icon{height:17px;width:16px}
+ .control>div{font-size:15px;margin-bottom:3px}.gauge button{min-height:36px}
+ .modal{padding:15px}#dialog{padding:8px}.cards button{gap:8px;padding:10px}.cards span{font-size:15px}
+ .cards button em{font-size:16px;letter-spacing:0}.choice button{font-size:14px;padding:6px}
+ .choice{gap:5px}.cards small{font-size:12px}.results dt{font-size:10px}.results dd{font-size:16px}
+ #result h2{font-size:23px}#result p{font-size:14px}
+}
+@media(max-width:480px){
+ #throttles{gap:6px;padding-bottom:4px}.throttle+.throttle{padding-left:6px}
+ .throttle{grid-template-rows:auto auto;gap:0 3px}
+ .valve-setting{display:contents}
+ .throttle output{display:block;font-size:13px}.throttle b{display:block;font-size:16px;text-align:center}
+ .throttle .valve-setting input{grid-area:2 / 1 / 3 / -1;height:36px}
+ .read .icon{display:none}.toolbar button{font-size:12px}.read>div{padding-left:3px}
+ .read{padding-inline:4px}.read span{font-size:11px}
+ .guide{font-size:13px}.guide strong{display:none}#goal{font-size:12px}
+ .art{margin-top:-6%}
+}
+@media(max-width:355px){.toolbar button svg{display:none}.read span{font-size:10px}.read b{font-size:12px}}
+</style>
+</head>
+<body>
+<!-- astronaut.svg -->
+<!-- orbit_success.html -->
+<div id="game">
+<!-- orbit_title.html -->
+<div id="console" hidden>
+<header class="top">
+ <button id="home" title="Return to the title screen" aria-label="Orbit Rescue home">
+ <div class="word">
+ <svg viewBox="-34 -26 68 52" aria-hidden="true">
+  <defs><linearGradient id="planet" x1=".25" y1="0" x2=".7" y2="1"><stop stop-color="#adf8ff"/><stop offset=".4" stop-color="#29baff"/><stop offset="1" stop-color="#5352e6"/></linearGradient></defs>
+  <g transform="rotate(-29)"><circle r="19" fill="url(#planet)" stroke="#99edff" stroke-width="1.6"/>
+  <path d="M-21 -5C-56 8 -1 14 25 5Q39 0 21 -5C35 3 4 4 -9 4Q-37 4 -21 -5" fill="#ffd05b"/>
+  <path d="M-12 11Q0 15 14 10Q5 19 -8 15Z" fill="#329cff"/></g>
+  <path d="M21 -24l1.7 5.3L28 -17l-5.3 1.7L21 -10l-1.7 -5.3L14 -17l5.3 -1.7Z" fill="#fff6ad"/>
+ </svg>ORBIT<span>RESCUE</span>
+ </div>
+ </button>
+ <nav class="toolbar" aria-label="Game tools">
+  <button id="choose"><svg viewBox="0 0 24 24"><path d="M4 22V4q4-3 8 0t8 0v11q-4 3-8 0t-8 0"/></svg>Missions</button>
+  <button id="build"><svg viewBox="0 0 24 24"><path d="M21 4l-4 4-3-3 4-4a6.4 6.4 0 0 0-8 8L2 17a3 3 0 0 0 4 4l8-8a6.4 6.4 0 0 0 7-9Z"/></svg>Workshop</button>
+  <button id="learn" aria-pressed="false" aria-controls="engineering"><svg viewBox="0 0 24 24"><path d="M2 3v18h20M6 15l5-7 4 4 6-8"/></svg>Engineering</button>
+ </nav>
+ <button id="mute" aria-label="Sound settings" title="Music and sound"><svg viewBox="0 0 24 24"><path d="M11 4L5 9H2v6h3l6 5Z"/><path id="waves" d="M16 8q4 4 0 8M19 4q8 8 0 16"/></svg></button>
+</header>
+<main>
+<section class="space">
+ <div class="objective">
+  <div>
+   <p class="eyebrow"><span id="level"></span><b id="difficulty"></b></p>
+   <h1 id="name"></h1><p id="goal"></p>
+  </div>
+  <div class="score" aria-label="Time and engineering points">
+   <div class="clock"><svg viewBox="0 0 50 50" fill="none" stroke-width="4"><circle cx="25" cy="25" r="22" stroke="#334570"/><circle id="arc" cx="25" cy="25" r="22" stroke="#69e6ff" pathLength="100"/></svg><span id="time">30s</span></div>
+   <div id="scoreboard"><div id="stars"></div><b id="points">0</b><span> / 100 pts</span></div>
+   <span id="elapsed" hidden></span>
+  </div>
+ </div>
+ <div class="diagram">
+  <div class="art">
+   <canvas width="1800" height="615" id="sky" aria-hidden="true"></canvas>
+   <!-- orbit_scene.svg -->
+  </div>
+  <div id="throttles">
+   <div class="throttle" id="inletThrottle" role="group" aria-label="Inlet valve opening">
+    <button aria-label="Close inlet by 5 percentage points">−</button>
+    <div class="valve-setting">
+     <output for="inlet">Inlet <b id="inletValue"></b></output>
+     <input aria-label="Inlet valve opening" type="range" id="inlet" min="0" max="100" step="5">
+    </div>
+    <button aria-label="Open inlet by 5 percentage points">+</button>
+   </div>
+   <div class="throttle" id="outletThrottle" role="group" aria-label="Outlet valve opening">
+    <button aria-label="Close outlet by 5 percentage points">−</button>
+    <div class="valve-setting">
+     <output for="outlet">Outlet <b id="outletValue"></b></output>
+     <input aria-label="Outlet valve opening" type="range" id="outlet" min="0" max="100" step="5">
+    </div>
+    <button aria-label="Open outlet by 5 percentage points">+</button>
+   </div>
+  </div>
+ </div>
+ <div id="mobile"><b id="mobileStatus"></b><span id="mobileNeed"></span></div>
+ <div class="read">
+  <div><svg class="icon" viewBox="0 0 24 24"><path d="M2 7h13m-5-5 5 5-5 5M2 17h12m1-5 6 5-6 5"/></svg><span>Air in</span><b id="airIn"></b></div>
+  <div><svg class="icon" viewBox="0 0 24 24"><path d="M9 13V5a3 3 0 0 1 6 0v8a5 5 0 1 1-6 0Zm3 4V8"/></svg><span>Temperature</span><b id="temp"></b></div>
+  <div><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><path d="M6 8H18l4 13H2Z"/></svg><span>Air mass</span><b id="mass"></b></div>
+  <div><svg class="icon" viewBox="0 0 24 24"><path d="M10 3H3v18h7M8 12h14m-6-6 6 6-6 6"/></svg><span>To crew</span><b id="airOut"></b></div>
+ </div>
+</section>
+<div class="guide" id="guide">
+ <svg viewBox="0 0 86 76" aria-hidden="true"><use href="#pip"/></svg>
+ <div id="hint" role="status" aria-live="polite"><strong>Pip &nbsp;</strong><span id="message"></span></div>
+ <button id="repair" hidden></button>
+ <button id="explain">Guide</button>
+</div>
+<div class="deck">
+ <div id="controls"></div>
+ <div class="actions">
+  <button class="primary" id="play"></button>
+  <button id="reset" title="Reset flight" aria-label="Reset flight"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+ </div>
+</div>
+<div id="events" class="switches" hidden>
+ <b>Test a fault</b>
+ <button data-fault="leak">Air leak</button><button data-fault="rush">Extra demand</button>
+ <button data-fault="power">Pump outage</button><button data-fault="cooling">Cooling loss</button>
+</div>
+<aside id="lesson">
+ <div><b id="concept"></b><span id="why"></span></div>
+ <button class="more" data-practice>Learn more →</button>
+</aside>
+<section id="engineering" hidden>
+ <div class="status"><h2>Engineering view</h2><button id="fold">Hide</button></div>
+ <div class="row">
+  <figure><figcaption>Tank pressure · kPa abs</figcaption><canvas id="pChart" width="640" height="240"></canvas></figure>
+  <figure><figcaption>Air temperature · °C</figcaption><canvas id="tChart" width="640" height="240"></canvas></figure>
+ </div>
+ <div id="numbers" class="formulas"></div>
+ <details><summary>What the model assumes</summary>
+ <p>Air mixes uniformly in a rigid tank. Pressure is absolute. A compressor sets the supply pressure and an aftercooler delivers air at 300 K. The receiving line is at 100 kPa. A regulator caps the crew flow at the current request. The leak vents to vacuum. Each valve uses a one-way compressible orifice with a sonic flow limit.</p>
+ <p>Heat enters from the storm and the heater. A cooler removes heat. The station structure exchanges heat at 0.012 kW/K with a reference temperature of 300 K. The receiver advances mass and energy every 0.02 simulated seconds by forward Euler. The particles illustrate the direction and intensity of flow. This is an educational supply buffer with fictional mission targets, separate from cabin pressure.</p></details>
+</section>
+</main>
+</div>
+<div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" hidden>
+ <section class="modal" id="modal"></section>
+</div>
+</div>
+<script>
+"use strict";
+<!-- orbit_model.js -->
+<!-- orbit_ui.js -->
+<!-- orbit_launch.js -->
+</script>
+</body>
+</html>
