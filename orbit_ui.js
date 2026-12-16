@@ -96,6 +96,7 @@ function positionValve(key, percent){
 for(const key of ["inlet","outlet"]){
   const dial=$(key+"Hardware").querySelector(".valve-handle"), slider=$(key);
   function turn(event){
+    if(slider.disabled)return;
     const {x,y}=new DOMPoint(event.clientX,event.clientY).matrixTransform(dial.getScreenCTM().inverse());
     if(Math.hypot(x,y)<5)return;
     const angle=Math.atan2(x,-y)*180/Math.PI;
@@ -107,7 +108,7 @@ for(const key of ["inlet","outlet"]){
     }
   }
   dial.onpointerdown=event=>{
-    if(!event.isPrimary || event.button!==0)return;
+    if(slider.disabled || !event.isPrimary || event.button!==0)return;
     dial.setPointerCapture(event.pointerId);
     turn(event);
   };
@@ -117,15 +118,17 @@ for(const key of ["inlet","outlet"]){
 function bindControl(node,key){
   const el=$(key),[less,more]=node.querySelectorAll("button");
   const valve=key==="inlet" || key==="outlet";
+  el.disabled=!canAdjust(s,key);
   el.value=s[key];
   function sync(){
+    if(el.disabled)el.value=s[key];
     s[key]=+el.value;
     const action=key==="thermal"?(s[key]<0?"Cool ":s[key]>0?"Heat ":"Off"):"";
     $(key+"Value").textContent=action+(action==="Off"?"":Math.abs(s[key])+"%");
     el.setAttribute("aria-valuetext",$(key+"Value").textContent);
     el.style.setProperty("--pct",s[key]+"%");
-    less.disabled=s[key]<=+el.min;
-    more.disabled=s[key]>=+el.max;
+    less.disabled=el.disabled || s[key]<=+el.min;
+    more.disabled=el.disabled || s[key]>=+el.max;
     if(valve){
       node.classList.toggle("closed",s[key]===0);
       positionValve(key,s[key]);
@@ -142,13 +145,31 @@ function bindControl(node,key){
 }
 
 let showCapacityUntil=0;
+function drawFlowGoal(key,flow,goal){
+  const box=$(key+"Goal");
+  box.querySelector("b").textContent=fmt(goal*1000)+" g/s";
+  box.querySelector(".rail").style.setProperty("--target",100*goal/.014+"%");
+  box.querySelector("i").style.width=Math.min(100,100*flow/.014)+"%";
+}
 function makeControls(){
   $("controls").replaceChildren();
   showCapacityUntil=0;
+  $("throttles").hidden=!canAdjust(s,"inlet");
+  $("fixedIn").textContent="Inlet · "+s.inlet+"%";
+  $("fixedOut").textContent="Outlet · "+s.outlet+"%";
   for(const key of ["inlet","outlet"])bindControl($(key+"Throttle"),key);
-  const deck=[["speed","Pump speed",0,5]];
-  if(s.index>=3)deck.push(["thermal","Cooling / heating",-100,10]);
+  const valvesOnly=!canAdjust(s,"speed");
+  $("controls").classList.toggle("valve-goals",valvesOnly);
+  if(valvesOnly){
+    for(const [key,label] of [["inlet","Inlet target"],["outlet","Crew target"]]){
+      const box=document.createElement("div");box.className="flow-goal";box.id=key+"Goal";
+      box.innerHTML=label+' <b></b><div class="rail" aria-hidden="true"><i></i></div>';
+      $("controls").append(box);
+    }
+  }
+  const deck=[["speed","Pump speed",0,5],["thermal","Cooling / heating",-100,10]];
   for(const [key,label,min,inc] of deck){
+    if(!canAdjust(s,key))continue;
     const node=document.createElement("div");node.className="control";
     node.innerHTML='<div><label for="'+key+'">'+label+'</label><output for="'+key+'" id="'+key+'Value"></output></div>'+
       '<section class="gauge"><button aria-label="Decrease '+label+'">−</button>'+
@@ -157,7 +178,7 @@ function makeControls(){
     $("controls").append(node);
     bindControl(node,key);
   }
-  $("events").hidden=s.index!==4;
+  $("events").hidden=!canAdjust(s,"faults");
   for(const el of document.querySelectorAll("[data-fault]")){
     el.setAttribute("aria-pressed","false");
     el.onclick=()=>{
@@ -179,18 +200,24 @@ function setPhase(next){
   $("play").classList.toggle("pause",live);
   paint();
 }
-function startOver(i,build=s?.build || standard){
-  closeDialog();s=newFlight(i,build);record(s);
+let equipment=standard;
+function startOver(i,parts=equipment){
+  if(i>=2)equipment=parts;
+  closeDialog();s=newFlight(i,parts);record(s);
+  const build=s.build;
   const mission=missions[i];
+  $("game").dataset.flight=i;
+  $("build").hidden=i<2;
   $("level").textContent=i===4?"FREE FLIGHT":"MISSION 0"+(i+1)+" / 04";
-  $("difficulty").textContent=mission.level;
+  $("difficulty").dataset.level=mission.level;
+  $("difficulty").textContent=mission.label;
   $("name").textContent=mission.name;$("goal").textContent=mission.goal;
   $("tankName").textContent=build.litres+" L AIR";
   const scale=1+(build.litres-100)*.00165;
   $("vessel").setAttribute("transform","translate(0 "+(243*(1-scale))+") scale(1 "+scale+")");
   $("tankTag").setAttribute("transform","translate(0 "+(-100*(scale-1))+")");
   $("scoreboard").hidden=i===4;$("elapsed").hidden=i!==4;
-  $("pumpLabel").textContent=build.maxPressure>400?"TURBO":"PUMP";
+  $("pumpLabel").textContent=!canAdjust(s,"speed")?"PUMP "+s.speed+"%":build.maxPressure>400?"TURBO":"PUMP";
   makeControls();setPhase("ready");
 }
 function toggle(){
@@ -199,24 +226,44 @@ function toggle(){
   setPhase(phase==="live"?"paused":"live");beep(phase==="live"?[392,523]:[330]);
 }
 $("play").onclick=toggle;$("reset").onclick=()=>startOver(s.index);
-$("repair").onclick=()=>{s.repaired=true;beep([528,660,792]);paint()};
-$("escapes").onclick=$("warningIcon").onclick=()=>{
+$("repair").onclick=()=>{
+  if(!canAdjust(s,"repair") || phase!=="live" || !rates(s).cooling)return;
+  s.repaired=true;beep([528,660,792]);paint();
+};
+$("warningIcon").onclick=()=>{
   if(!$("repair").hidden)$("repair").click();
 };
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&phase==="live")setPhase("paused")});
+function coachValves(f,state){
+  if(s.outlet===0 || f.out<f.demand-1e-9)
+    return f.rush?"More air packs! Open the green outlet to 95% so the crew gets 8 g/s.":"Open the green outlet to at least 60% so Ken gets enough air.";
+  if(state==="high")return "Pressure is high. Close the blue inlet a little so the crew can use the extra air.";
+  if(state==="low")return "Pressure is low. Open the blue inlet wider to refill the tank.";
+  if(phase==="ready")return missions[1].tip;
+  if(f.leak){
+    if(f.incoming<f.demand+f.lost-.0006)return "Air is escaping! Slide the blue inlet toward 80% while Ken patches the leak.";
+    if(s.outlet<90)return "Ken is sealing the leak. Open the green outlet to 95% before more crew arrive.";
+    return "Ken will finish in "+Math.ceil(leakEnd-s.t)+" s. Keep the inlet near its gold mark.";
+  }
+  if(f.rush && s.outlet<90)return "Open the green outlet to 95% so the crew can keep getting 8 g/s.";
+  if(f.rush)return "Leak sealed! Set the blue inlet near 70% to match the crew’s 8 g/s.";
+  if(s.t>=surgeEnd)return "Demand is back to 5 g/s. Bring the blue inlet back to 45%.";
+  if(Math.abs(f.incoming-f.demand)>.0008)return "Move the blue inlet toward 45% so the two flow rates match.";
+  return "Both flows look good. When the leak starts, open the blue inlet to replace the lost air.";
+}
 function coach(f,state){
   if(phase==="paused")return "Paused. Set your controls, then press Resume.";
   if(s.p<10)return "Almost empty! The sandbox stopped below 10 kPa. Press Play again to refill the tank.";
   if(phase==="ended")return summary();
-  if(s.index!==4 && f.leak)return "Air is escaping! Tap the leak to seal it, then raise the pump if pressure is low.";
+  if(s.index===1)return coachValves(f,state);
   if(s.index!==4 && f.cooling)return "The cooler is down! Repair it, then slide the temperature control toward Cool.";
   if(f.power)return s.index===2?"No power! The tank is supplying the crew. Pump returns in "+Math.ceil(18-s.t)+" s.":"The pump is offline. The crew is using stored air.";
   if(s.outlet===0)return "The outlet is closed. Tap + by the green valve to send air to the crew.";
-  if(state==="starved")return "The crew needs more air. Tap + by the green outlet valve.";
+  if(state==="starved")return s.index===0?"Raise the pump speed to build enough pressure for the crew.":"The crew needs more air. Tap + by the green outlet valve.";
   if(state==="hot")return "Too hot! Slide the cooling control to the left.";
   if(state==="cold")return "Too cold! Reduce cooling or add some heat.";
   if(s.inlet===0)return "The inlet is closed. Tap + by the blue valve to fill the tank.";
-  if(state==="low")return "Pressure is low. Turn up the pump or open the inlet valve.";
+  if(state==="low")return s.index===0?"Pressure is low. Press + to speed up the pump.":"Pressure is low. Turn up the pump or open the inlet valve.";
   if(state==="high")return "Pressure is high. Turn down the pump and let the crew use the stored air.";
   if(s.index===2 && s.t<12)return "Pump outage in "+Math.ceil(12-s.t)+" s. Aim for 225 kPa before it cuts out.";
   if(f.solar && !f.cooling)return "Sunlight is heating the tank. Try cooling at "+(s.build.cooler===1.5?80:50)+"% and watch the temperature.";
@@ -232,15 +279,15 @@ function coach(f,state){
   if(phase==="ready")return missions[s.index].tip;
   if(s.index===0 && s.t<8 && s.speed<45)return "Tap + on Pump speed to reach 45%. Replace the air Ken is using.";
   if(s.index===0 && s.t<8)return "More crew arrive in "+Math.ceil(8-s.t)+" s. Get ready to turn up the pump.";
-  if(s.index===1 && !s.repaired)return "Watch the tank. If gas escapes, seal the leak.";
   if(s.index===4)return missions[4].tip;
   return "Nice work! Keep the marker in the green and the air flowing.";
 }
 function summary(){
-  if(!score(s).fixed)return s.index===1?"Seal the air leak before time runs out.":"Repair the cooler before time runs out.";
+  if(!score(s).fixed)return "Repair the cooler before time runs out.";
   if(s.good/s.t>=.97)return "Excellent balance! Your crew had a steady air supply.";
-  const causes={low:"Turn the pump up earlier when demand rises.",high:"Reduce pump speed sooner when demand falls.",
-    starved:"Open the crew valve wider so the crew gets enough air.",hot:"Start cooling as soon as the station enters sunlight.",
+  const causes={low:s.index===1?"Open the blue inlet sooner when the leak starts.":"Turn the pump up earlier when demand rises.",
+    high:s.index===1?"Reduce the inlet opening once the leak stops.":"Reduce pump speed sooner when demand falls.",
+    starved:s.index===0?"Increase pump speed when more crew arrive.":"Open the green outlet wider so the crew gets enough air.",hot:"Start cooling as soon as the station enters sunlight.",
     cold:"Ease off the cooler after the station leaves sunlight."};
   return causes[Object.keys(causes).sort((a,b)=>s[b]-s[a])[0]];
 }
@@ -258,6 +305,10 @@ function paint(){
     else if(field.firstChild.nodeValue!==value+" ")field.firstChild.nodeValue=value+" ";
   };
   measure("airIn",fmt(f.incoming*1000),"g/s");
+  if(!canAdjust(s,"speed")){
+    drawFlowGoal("inlet",f.incoming,f.demand+f.lost);
+    drawFlowGoal("outlet",f.out,f.demand);
+  }
   const short=f.demand-f.out;
   let sent=fmt(f.out*1000);
   if(short>1e-9 && short<.00005){
@@ -296,9 +347,9 @@ function paint(){
   const msg=coach(f,state);
   updateLesson(f,state);
   if($("message").textContent!==msg)$("message").textContent=msg;
-  $("repair").hidden=s.index===4 || !(f.leak||f.cooling) || phase!=="live";
-  $("escapes").style.cursor=$("warningIcon").style.cursor=$("repair").hidden?"default":"pointer";
-  $("repair").textContent=f.leak?"Seal leak":"Fix cooler";
+  $("repair").hidden=!canAdjust(s,"repair") || !f.cooling || phase!=="live";
+  $("warningIcon").style.cursor=$("repair").hidden?"default":"pointer";
+  $("repair").textContent="Fix cooler";
   if(engineering)instruments(f);
   if(reduced || phase!=="live") animate(0,f);
 }
@@ -362,9 +413,9 @@ $("choose").onclick=()=>{
   showDialog("missions",heading("Choose a mission")+
    '<p>Earn one point for each 1% of the mission on target. Get a star at 70, 85 and 97 points. Finish any repairs to win.</p>'+
    '<div class="cards">'+missions.map((m,i)=>'<button class="'+(i===s.index?"chosen":"")+'"><b>'+(i===4?"∞":"0"+(i+1))+'</b><span>'+m.name+
-     '<small>'+m.level+(m.time?" · "+m.time+" s":" · No timer")+' · '+["Pump speed","Air leak","Pump outage","Temperature control","All controls"][i]+'</small></span>'+
+     '<small>'+m.level+(m.time?" · "+m.time+" s":" · No timer")+' · '+m.label+'</small></span>'+
      '<em>'+(i===4?"":"★".repeat(best[i])+"☆".repeat(3-best[i]))+'</em></button>').join("")+'</div>'+
-     '<p>Choosing a mission starts a fresh tank. Your equipment stays on board.</p>');
+     '<p>Each flight starts with a fresh tank. Customize your equipment from mission 3 onward.</p>');
   $("modal").querySelectorAll(".cards button").forEach((b,i)=>b.onclick=()=>startOver(i));
 };
 $("build").onclick=()=>{
@@ -397,7 +448,7 @@ function finish(){
     '<div>'+star.repeat(3)+'</div><h2 id="dialogTitle">'+(sc.stars?(s.index===0?"Ken is safe!":"Crew supplied!"):"Give it another go")+'</h2>'+
     '<p>'+summary()+'</p><dl class="results"><div><dt>Points</dt><dd>'+sc.points+'/100</dd></div>'+
     '<div><dt>On target</dt><dd>'+fmt(s.good)+' s</dd></div><div><dt>Air sent</dt><dd>'+fmt(s.delivered*1000,0)+' g</dd></div></dl>'+
-    '<p>Stay on target for 70% of the flight and finish repairs to win. Earn extra stars at 85% and 97%.</p>'+
+    '<p>Stay on target for 70% of the flight'+(canAdjust(s,"repair")?' and repair the cooler':'')+' to win. Earn extra stars at 85% and 97%.</p>'+
     '<div class="actions"><button class="primary" id="advance">'+(sc.stars?(s.index===3?"Open sandbox":"Next mission"):"Try again")+'</button>'+
     (sc.stars?'<button id="again">Retry</button>':'')+'<button id="review">Review flight</button><button class="more" data-practice>Learn more →</button></div></div>');
   $("result").querySelectorAll(".star").forEach((el,i)=>el.classList.toggle("lit",i<sc.stars));

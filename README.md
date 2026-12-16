@@ -8,9 +8,19 @@ Run `streamlit run app.py` to open the game. **Play** starts a fictional
 rescue on the International Space Station. Choose **Skip to thermodynamics
 practice** or open `?view=practice` for the original simulator.
 
-In **Air for Ken**, use the pump slider or the + and − buttons
-to keep the white marker in the green. When more crew members need air,
-increase the pump speed. Ease off when demand drops.
+Each mission teaches you a new control or a new way to use it.
+
+1. **Air for Ken** gives you the pump only. Increase its speed when more
+   crew members need air. Ease off when demand drops. Both valves are fixed.
+2. **A tiny leak** gives you the two valves and holds the pump at 60%.
+   Match the blue inlet bar to its gold mark while Ken patches the leak.
+   Open the green outlet wider for the next crew. Its mark shows demand.
+3. **Lights out** combines pump speed and valves. Store enough air to cover
+   the six seconds when the pump loses power.
+4. **Solar storm** adds heating, cooling and a repair. Keep the gas between
+   10 and 50 °C and fix the cooler when it fails.
+
+**Open orbit** is a sandbox with every control, four fault switches and no timer.
 
 Pip explains what to change as the flight progresses. **Guide** pauses
 the flight and compares the current air supply with crew demand. The
@@ -21,28 +31,31 @@ space music and mission effects. Music starts after you press Play or
 open Sound and plays locally in the browser.
 
 Earn at least one star to see Professor Penkova's animated congratulations.
-With mission sounds on, a short computer-generated voice clip says
-“Excellent!” The illustration and message are part of the game.
+The “Excellent!” bubble grows and settles even with the sound off.
+The game plays a short synthetic voice clip generated with
+[bgmtts](https://huggingface.co/monydochev/bgmtts) when mission sounds and
+the win voice are on. The illustration and message are part of the game.
 
 Drag the dial or slider at either valve, or use **−** and **+** for steps of
 5 percentage points. The metal gate lifts as the valve opens. The dial shows
 the opening even when no air is moving. A red × means the valve is closed.
 On small screens the sliders and buttons sit just below the diagram.
-The blue inlet admits air and the green outlet
-supplies the crew. Check the actual flows in g/s. The crew regulator only
-draws the requested amount, even when the outlet can pass more.
+The blue inlet lets air in and the green outlet supplies the crew.
+Check the actual flows in g/s. The crew regulator only draws the requested
+amount, even when the outlet can pass more.
 
-**Missions** offers four timed flights and a sandbox. Each flight adds a new
-problem, from a leaking tank to a power outage or a failed cooler. You earn
-points for the fraction of the flight spent meeting the crew's flow request
-with the storage tank between 190 and 230 kPa. Solar storm also requires
+You earn points for keeping tank pressure between 190 and 230 kPa while
+meeting the crew's air demand. Stay on target for 85% of the flight to
+earn 85 points. Solar storm also requires
 10–50 °C. Complete repairs and score 70, 85 or 97 points for one, two or
 three stars. Best stars are stored locally when browser storage is available.
 
-**Workshop** lets you change tank volume, compressor pressure and cooling
-capacity. **Engineering** shows live plots, energy and mass balances. The
-game uses the receiver's air properties and valve parameters. A browser-side
-solver advances the same mass and energy equations in 0.02 s steps. Pressure
+**Workshop** opens in the third mission. Change tank volume, compressor
+pressure and cooling capacity there or in the sandbox. The first two flights
+always use standard equipment. **Engineering** shows live plots and the mass
+and energy balances. The game uses the receiver's air properties and valve
+parameters. The browser solves the same mass and energy equations in
+0.02 s steps. Pressure
 is absolute. Mission ranges describe a fictional supply tank, separate from
 the crew cabin. The animation illustrates flow direction and relative rate.
 

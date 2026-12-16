@@ -83,11 +83,18 @@ class OrbitVerification(unittest.TestCase):
                     const s=newFlight(index);
                     while(!score(s).done){
                         const f=rates(s);
-                        if(strategy!=="idle" && ((f.leak && s.t>=10) || (f.cooling && s.t>=15)))
+                        if(strategy!=="idle" && f.cooling && s.t>=15)
                             s.repaired=true;
-                        if(strategy==="maximum")s.speed=100;
+                        if(strategy==="maximum"){
+                            for(const key of ["speed","inlet","outlet"])
+                                if(canAdjust(s,key))s[key]=100;
+                        }
                         if(strategy==="respond"){
-                            s.speed=f.rush?60:45;
+                            if(canAdjust(s,"speed"))s.speed=f.rush?60:45;
+                            if(index===1){
+                                s.inlet=f.leak?80:f.rush?70:45;
+                                s.outlet=s.t>=14?95:60;
+                            }
                             if(index===2 && s.t<12)s.speed=55;
                             if(index===3)s.thermal=f.solar?-80:0;
                         }
@@ -101,9 +108,34 @@ class OrbitVerification(unittest.TestCase):
         """)
         self.assertEqual(results, [[0, 0, 3]]*4)
 
+    def test_training_missions_and_crew_repair(self):
+        data = self.run_model("""
+            const kit={litres:150,maxPressure:490,cooler:2.5};
+            const a=newFlight(0,kit), b=newFlight(1,kit), c=newFlight(2,kit);
+            const tools=state=>["speed","inlet","outlet","thermal","repair","faults"]
+                .filter(key=>canAdjust(state,key));
+            const events=[];
+            while(!score(b).done){
+                const f=rates(b);
+                if([8,9,17,18,29,30].includes(b.t))events.push([f.leak,f.rush]);
+                // Allow two seconds to react to each event.
+                if(b.t===11)b.inlet=80;
+                if(b.t===20){b.outlet=95;b.inlet=70}
+                if(b.t===32)b.inlet=45;
+                step(b);
+            }
+            console.log(JSON.stringify([tools(a),tools(b),tools(c),a.build.litres,
+                b.build.maxPressure,c.build.litres,b.speed,events,score(b).stars]));
+        """)
+        self.assertEqual(data[:7], [["speed"], ["inlet", "outlet"], ["speed", "inlet", "outlet"],
+                                    100, 400, 150, 60])
+        self.assertEqual(data[7], [[False, False], [True, False], [True, False],
+                                   [False, True], [False, True], [False, False]])
+        self.assertGreaterEqual(data[8], 2)
+
     def test_valve_throttling_at_fixed_pressure(self):
         samples = self.run_model("""
-            const s=newFlight(0), samples=[];
+            const s=newFlight(4), samples=[];
             for(let opening=0;opening<=100;opening+=5){
                 s.inlet=opening;
                 s.outlet=opening;

@@ -1,10 +1,11 @@
 // Original eight-bar space theme. Schedule short phrases on the audio
 // clock, independently of the rendering loop and the physics time step.
-let musicOn=true,volume=30,mix,clockTimer,nextNote=0,beat=0,gameSkyReady=false;
+let musicOn=true,winVoice=true,volume=30,mix,clockTimer,nextNote=0,beat=0,gameSkyReady=false;
 try{
   const prefs=JSON.parse(localStorage.getItem("orbit-audio-v1"));
   if(prefs && Number.isFinite(prefs.volume)){
     musicOn=!!prefs.musicOn;volume=clamp(prefs.volume,0,100);sound=!!prefs.sound;
+    winVoice=prefs.winVoice!==false;
   }
 }catch{}
 const harmony=[[38,50,57,64],[34,50,53,60],[41,48,57,65],[36,48,55,62],
@@ -40,7 +41,7 @@ function schedule(){
 function updateSound(){
   const active=musicOn && volume>0;
   $("waves").setAttribute("d",active||sound?"M16 8q4 4 0 8M19 4q8 8 0 16":"M16 9L22 15M22 9l-6 6");
-  try{localStorage.setItem("orbit-audio-v1",JSON.stringify({musicOn,sound,volume}))}catch{}
+  try{localStorage.setItem("orbit-audio-v1",JSON.stringify({musicOn,sound,volume,winVoice}))}catch{}
   if(!window.AudioContext)return;
   if(!audio && !active)return;
   if(!audio)audio=new AudioContext();
@@ -62,7 +63,8 @@ function audioPanel(){
   const resume=phase==="live";
   showDialog("sound",heading("Sound settings")+
    '<div id="audioOptions"><button id="song"></button><div><label for="volume">Music volume <output id="volumeLabel" for="volume"></output></label>'+
-   '<input type="range" id="volume" min="0" max="100" step="5"></div><button id="fx"></button></div>'+
+   '<input type="range" id="volume" min="0" max="100" step="5"></div><button id="fx"></button>'+
+   '<button id="winVoice"></button></div>'+
    '<div class="actions"><button class="primary" id="audioDone">'+(resume?"Resume":"Done")+'</button></div>');
   const slider=$("volume");
   function display(){
@@ -73,31 +75,35 @@ function audioPanel(){
     $("song").setAttribute("aria-pressed",musicOn);
     $("fx").textContent="Mission sounds "+(sound?"on":"off");
     $("fx").setAttribute("aria-pressed",sound);
+    $("winVoice").disabled=!sound;
+    $("winVoice").textContent="Win voice "+(sound && winVoice?"on":"off");
+    $("winVoice").setAttribute("aria-pressed",sound && winVoice);
     updateSound();
   }
   $("song").onclick=()=>{musicOn=!musicOn;if(!volume&&musicOn)volume=30;display()};
   $("fx").onclick=()=>{sound=!sound;display();beep([523,784])};
+  $("winVoice").onclick=()=>{winVoice=!winVoice;display()};
   slider.oninput=()=>{volume=+slider.value;musicOn=volume>0;display()};
   $("close").onclick=$("audioDone").onclick=()=>{closeDialog();if(resume)setPhase("live")};
   display();
 }
 $("titleAudio").onclick=$("mute").onclick=audioPanel;
 
-// A short, generic computer voice plays on the same clock as the chime.
+// A pre-rendered Bulgarian TTS clip plays just after the chime.
 // The speech bubble stays visible even if the device has no audio output.
 let praiseBuffer;
 async function speakPraise(){
-  if(!sound || !audio || document.hidden)return;
-  const result=$("result"), start=audio.currentTime+.47;
+  if(!sound || !winVoice || !audio || document.hidden)return;
+  const result=$("result"), start=audio.currentTime+.50;
   try {
     if(!praiseBuffer){
       const bytes=Uint8Array.from(atob("__PRAISE_WAV__"), c=>c.charCodeAt(0));
       praiseBuffer=await audio.decodeAudioData(bytes.buffer);
     }
-    if(!sound || modal!=="result" || !result.isConnected || document.hidden)return;
+    if(!sound || !winVoice || modal!=="result" || !result.isConnected || document.hidden)return;
     const voice=audio.createBufferSource(), volume=audio.createGain();
     voice.buffer=praiseBuffer;
-    volume.gain.value=.60;
+    volume.gain.value=.48;
     voice.connect(volume).connect(audio.destination);
     voice.start(start);
   } catch {
@@ -108,7 +114,8 @@ async function speakPraise(){
 function updateLesson(f,state){
   const delta=f.incoming-f.out-f.lost;
   let idea;
-  if(f.leak)idea=["Where did the air go?","The leak is a second way out. Seal it so the pump can refill the tank."];
+  if(f.leak)idea=["Where did the air go?","The leak is a second way out. To keep the same amount of air in the tank, the inlet must replace both the crew’s air and the leak."];
+  else if(s.index===1)idea=["Two valves, two jobs","The blue inlet adds air to the tank. The green outlet sets how much the crew can draw. Opening it wider than needed leaves extra capacity."];
   else if(f.power)idea=["Stored air buys time","Without the pump, air keeps leaving. A larger tank stores more air at the same pressure and temperature."];
   else if(f.solar || s.thermal || state==="hot" || state==="cold")
     idea=["Heat changes pressure","Heating makes the air molecules move faster. With the same amount of air in this tank, cooling lowers the pressure."];
@@ -122,7 +129,7 @@ function updateLesson(f,state){
   if($("concept").textContent!==idea[0]){
     $("concept").textContent=idea[0];$("why").textContent=idea[1];
   }
-  $("speed").closest(".control").classList.toggle("highlight",phase==="live" && s.index===0 &&
+  $("speed")?.closest(".control").classList.toggle("highlight",phase==="live" && s.index===0 &&
       ((s.t<8 && s.speed<45) || (f.rush && f.incoming<f.demand-.0004)));
 }
 $("explain").onclick=()=>{
@@ -130,13 +137,14 @@ $("explain").onclick=()=>{
   const need=fmt(f.demand*1000,0), net=(f.incoming-f.out-f.lost)*1000;
   const third=[
     ["Help the next crew","Watch for a jump from 5 to 8 g/s. Turn up the pump, then turn it back down when demand drops."],
-    ["Find the leak","When you see a spray of air, tap it or press Seal leak. Air escaping through a hole counts as extra flow out."],
+    ["Prepare for the rush","Ken seals the leak after nine seconds. Open the green outlet to 95% before the crew needs 8 g/s. Then bring the inlet near 70%."],
     ["Prepare for an outage","Try to reach 225 kPa before the pump stops. The tank has to supply the crew on its own for six seconds."],
     ["Watch the temperature","Keep the gas between 10 and 50 °C. Slide toward Cool when the sun comes out. Repair the cooler if it stops."],
     ["Try a test","Close both valves. Move the heater slider to the right. Watch pressure rise even though the mass stays constant."]
   ][s.index];
   const steps=[
-    ["Keep the marker in the green","Aim for 190 to 230 kPa. Tap + on Pump speed if pressure falls. Tap − if it climbs too high."],
+    s.index===1?["Match the gold markers","The pump is fixed at 60%. Move the blue inlet to about 80% during the leak. Keep pressure between 190 and 230 kPa."]:
+      ["Keep the marker in the green","Aim for 190 to 230 kPa. Tap + on Pump speed if pressure falls. Tap − if it climbs too high."],
     ["Follow the air","The crew needs "+need+" g/s. Your tank is "+(Math.abs(net)<.05?"holding steady.":(net>0?"gaining ":"losing ")+fmt(Math.abs(net))+" g every second.")+" The blue valve lets air in and the green one lets air out."],
     third
   ];
@@ -171,7 +179,7 @@ $("launch").onclick=()=>{
   if(!gameSkyReady){drawSky();gameSkyReady=true}
   if(!s || phase==="ended")startOver(0);
   setPhase("live");updateSound();beep([392,523,659]);
-  $("speed").focus({preventScroll:true});
+  ($("speed") || $("inlet")).focus({preventScroll:true});
   animate(0,rates(s));
 };
 drawSky(true);

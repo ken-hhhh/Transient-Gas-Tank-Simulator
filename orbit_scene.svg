@@ -167,6 +167,12 @@
    <circle class="valve-handle" r="30" fill="transparent"><title>Drag to adjust outlet opening</title></circle>
   </g>
  </g>
+ <g id="fixedValves" text-anchor="middle" font-size="14" font-weight="700" aria-hidden="true">
+  <rect x="205" y="285" width="122" height="31" rx="10" fill="#091831" stroke="#5475a7"/>
+  <rect x="873" y="285" width="122" height="31" rx="10" fill="#091831" stroke="#5475a7"/>
+  <text id="fixedIn" x="266" y="305" fill="#74e6ff"></text>
+  <text id="fixedOut" x="934" y="305" fill="#88ffd1"></text>
+ </g>
  <!-- The compressor and its motor -->
  <g transform="translate(126 243)">
   <rect x="-65" y="-93" width="130" height="186" rx="34" fill="url(#shell)" stroke="#132448" stroke-width="5"/>

@@ -49,6 +49,9 @@ button svg,.icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;
 .throttle.closed b{color:#ff927e}
 .valve-handle{touch-action:none;cursor:grab}
 .valve-handle:active{cursor:grabbing}
+#game[data-flight="0"] .valve-handle{pointer-events:none}
+#fixedValves{display:none}
+#game[data-flight="0"] #fixedValves{display:block}
 @media(min-width:901px){
  .throttle{pointer-events:none}
  .throttle button,.valve-setting{pointer-events:auto}
@@ -62,6 +65,7 @@ button svg,.icon{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;
 .eyebrow,dt,.micro{font-size:12px;letter-spacing:1.3px;font-weight:800;text-transform:uppercase;color:#a1b7dc}
 .eyebrow{color:#83dfff;line-height:1.1}
 .eyebrow span{margin-right:9px;color:var(--gold)}
+@media(min-width:501px){#difficulty::before{content:attr(data-level) " · "}}
 h1{font-weight:800;letter-spacing:-.85px;font-size:clamp(22px,2.35vw,34px);line-height:1.18;margin:5px 0}
 #goal{font-size:clamp(13px,1.22vw,17px);font-weight:500;color:#dce9ff;max-width:56vw}
 .score{padding:9px 15px;gap:17px;background:#0d1834e8;border-radius:18px;border:1px solid #3a4d77;box-shadow:0 4px 16px #05082066}
@@ -95,6 +99,15 @@ h1{font-weight:800;letter-spacing:-.85px;font-size:clamp(22px,2.35vw,34px);line-
 #repair,.primary{background:linear-gradient(#ffe484,#ffbe39);color:#2b2107;border:1px solid #fff1a5;box-shadow:inset 0 -2px #ffab35,0 4px #a45f13,0 7px 14px #020c2070}
 .deck{display:flex;align-items:center;gap:4%;padding:16px 2.6% 20px;background:linear-gradient(120deg,#192848,#101c38)}
 #controls{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:15px 24px}
+#controls.valve-goals{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2.4vw,32px)}
+.flow-goal{font-size:clamp(12px,1.2vw,15px);color:var(--port);font-weight:700}
+.flow-goal b{float:right;color:white;font-variant-numeric:tabular-nums}
+.flow-goal:first-child{--port:var(--sky)}
+.flow-goal:last-child{--port:var(--mint)}
+.flow-goal .rail{position:relative;background:#09162e;border-radius:10px;box-shadow:0 0 0 1px #496084;height:10px;margin:12px 0 6px}
+.rail i{display:block;background:var(--port);border-radius:10px;height:100%}
+.rail:after{content:"";position:absolute;left:var(--target);top:-5px;height:20px;width:4px;border-radius:3px;background:var(--gold);box-shadow:0 0 0 1px #111c36;transform:translateX(-50%)}
+@media(max-width:500px){.flow-goal b{float:none;display:block}}
 .control{min-width:0}
 .control>div{font-size:16px;font-weight:700;margin-bottom:6px}
 .control output{color:var(--sky);font-weight:800;font-size:17px}
